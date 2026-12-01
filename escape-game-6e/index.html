@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b2b">
+  <meta name="description" content="Un escape game au CDI pour apprendre à comprendre les consignes en 6e.">
+  <title>Le Mystère du CDI</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="challenges.css">
+  <link rel="stylesheet" href="mini-bag.css">
+  <link rel="stylesheet" href="mini-memo.css">
+  <link rel="stylesheet" href="mini-plan.css">
+  <script defer src="puzzles.js"></script>
+  <script defer src="mini-bag.js"></script>
+  <script defer src="mini-memo.js"></script>
+  <script defer src="mini-plan.js"></script>
+  <script defer src="challenges.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="game-shell">
+    <header class="game-bar">
+      <div class="bar-identity"><span class="library-mark" aria-hidden="true"></span><span>Aide aux apprentissages <span class="bar-grade">6e</span></span></div>
+      <div class="bar-actions">
+        <button class="quiet-button challenge-entry" id="open-challenges" type="button" aria-haspopup="dialog" aria-controls="challenge-dialog">Mini-jeux</button>
+        <button class="quiet-button" id="how-to-play" type="button">Comment jouer</button>
+        <button class="quiet-button" id="restart-game" type="button" hidden>Rejouer</button>
+      </div>
+    </header>
+
+    <main id="game">
+      <section class="opening" id="opening" aria-labelledby="game-title">
+        <img class="opening-art" src="assets/library.jpg" alt="Lina et Sami enquêtent dans le CDI aux côtés de Mme Diallo.">
+        <div class="opening-copy">
+          <p class="eyebrow">Escape game</p>
+          <h1 id="game-title">Le&nbsp;Mystère<br>du <em>CDI</em></h1>
+          <p class="opening-story">Le carnet du club lecture a disparu. Lina et Sami le cherchent avec Mme Diallo. Quatre énigmes te mèneront jusqu’au code du casier des archives.</p>
+          <button class="primary-button start-button" id="start-game" type="button">Entrer dans le CDI</button>
+          <p class="opening-caption">Joue seul ou en binôme.</p>
+        </div>
+      </section>
+
+      <section id="game-play" class="game-play" aria-label="Enquête au CDI" hidden>
+        <div class="scene-desk">
+          <div class="scene" id="scene" data-scene="notice">
+            <img class="scene-art" id="scene-art" src="assets/desk.jpg" alt="">
+            <div class="scene-heading">
+              <p class="eyebrow" id="scene-label"></p>
+              <h1 id="scene-title" tabindex="-1"></h1>
+            </div>
+            <div class="scene-hotspots" id="scene-hotspots" aria-label="Objets à examiner"></div>
+            <div class="dialogue" id="character-dialogue">
+              <span class="portrait" id="character-portrait" aria-hidden="true"></span>
+              <div><p class="speaker" id="character-name"></p><p class="dialogue-line" id="character-line"></p></div>
+            </div>
+          </div>
+
+          <section class="case-board" id="case-board" aria-labelledby="board-title" hidden>
+            <header class="board-header">
+              <p class="eyebrow board-label" id="board-label">Dossier d’enquête</p>
+              <button type="button" class="board-close" id="close-board" aria-label="Ranger le document" title="Ranger le document">×</button>
+              <h2 id="board-title" tabindex="-1"></h2>
+            </header>
+            <div class="board-scroll" id="board-scroll">
+              <div id="puzzle-content"></div>
+            </div>
+            <footer class="board-footer" id="board-footer">
+              <button type="button" class="paper-button" id="hint-button">Voir un indice</button>
+            </footer>
+          </section>
+        </div>
+
+        <div class="game-dock">
+          <nav id="room-map" class="room-map" aria-label="Lieux de l’enquête"></nav>
+          <section class="inventory" aria-labelledby="inventory-label">
+            <span class="code-label" id="inventory-label">Inventaire</span>
+            <div class="inventory-items" id="inventory-items"></div>
+          </section>
+          <section class="code-panel" aria-labelledby="code-label">
+            <span class="code-label" id="code-label">Code du casier</span>
+            <ol id="code-slots" class="code-slots"></ol>
+          </section>
+        </div>
+      </section>
+
+      <section class="win-screen" id="win-screen" aria-labelledby="win-title" hidden>
+        <img class="win-art" src="assets/recovered.jpg" alt="Le tiroir ouvert laisse voir le carnet du club lecture.">
+        <div class="win-paper">
+          <p class="eyebrow">Enquête résolue</p>
+          <h1 id="win-title" tabindex="-1">Carnet retrouvé&nbsp;!</h1>
+          <p>Mme Diallo récupère le carnet du club. Lina et Sami peuvent accueillir les premiers lecteurs.</p>
+          <h2>Avant de commencer un exercice</h2>
+          <ul><li>Qu’est-ce que je dois faire&nbsp;?</li><li>Où est l’information dont j’ai besoin&nbsp;?</li><li>Qu’est-ce que je dois rendre&nbsp;?</li></ul>
+          <button class="primary-button" id="win-restart" type="button">Rejouer l’enquête</button>
+        </div>
+      </section>
+      <noscript><p class="noscript">Active JavaScript pour jouer au Mystère du CDI.</p></noscript>
+    </main>
+  </div>
+
+  <dialog id="game-dialog" class="game-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <div class="dialog-actions">
+      <button class="paper-button" id="close-dialog" type="button">Fermer</button>
+      <button class="primary-button" id="confirm-restart" type="button" hidden>Recommencer</button>
+    </div>
+  </dialog>
+  <dialog id="challenge-dialog" class="challenge-dialog" aria-labelledby="challenge-title">
+    <div class="challenge-shell">
+      <header class="challenge-header">
+        <div>
+          <div class="challenge-kicker">
+            <p class="eyebrow" id="challenge-section"></p>
+            <span class="challenge-stamp" id="challenge-stamp" role="status" hidden></span>
+          </div>
+          <h2 id="challenge-title" tabindex="-1"></h2>
+        </div>
+        <div class="challenge-actions">
+          <button type="button" class="paper-button" id="challenge-back" hidden>← Tous les défis</button>
+          <button type="button" class="board-close challenge-close" id="challenge-close" aria-label="Fermer les mini-jeux" title="Fermer les mini-jeux">×</button>
+        </div>
+      </header>
+      <div class="challenge-scroll" id="challenge-scroll">
+        <div class="challenge-menu" id="challenge-menu">
+          <div class="challenge-cover">
+            <img src="assets/desk.jpg" alt="" width="1600" height="900">
+            <p id="challenge-progress"></p>
+          </div>
+          <ul class="challenge-list" id="challenge-list"></ul>
+        </div>
+        <div class="challenge-stage" id="challenge-stage" hidden></div>
+      </div>
+    </div>
+  </dialog>
+  <p id="game-announcement" class="sr-only" role="status" aria-live="polite"></p>
+</body>
+</html>

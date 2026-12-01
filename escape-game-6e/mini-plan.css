@@ -1,0 +1,302 @@
+.mini-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr);
+  gap: 24px;
+  align-items: start;
+  color: #23322c;
+}
+
+.mini-plan .mini-plan-sheet,
+.mini-plan .mini-plan-note {
+  border: 1px solid #b09872;
+  border-radius: 4px;
+  box-shadow: 0 4px 10px #09191559;
+}
+
+.mini-plan .mini-plan-sheet {
+  padding: 14px;
+  background:
+    radial-gradient(ellipse at 42% 25%, #f8eccb 30%, #e8d4a9 100%);
+}
+
+.mini-plan .mini-plan-map-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid #ad9470;
+  padding: 0 0 8px;
+  margin-bottom: 8px;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.mini-plan .mini-plan-map-heading span {
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #684927;
+}
+
+.mini-plan .mini-plan-map {
+  display: grid;
+  grid-template-columns: 19px repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  background: #9c8058;
+  border: 1px solid #9c8058;
+  border-radius: 2px;
+}
+
+.mini-plan .mini-plan-map > span {
+  display: grid;
+  place-items: center;
+  min-height: 18px;
+  background: #eedcb4;
+  color: #624829;
+  font: 700 11px/1 Arial, sans-serif;
+}
+
+.mini-plan .mini-plan-tile {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 74px;
+  align-items: end;
+  justify-items: center;
+  border: 0;
+  padding: 3px 2px;
+  color: #23322c;
+  background: linear-gradient(140deg, #fcf0d2, #eddbb6);
+  box-shadow: inset 0 0 0 1px #fff3da70;
+}
+
+.mini-plan .mini-plan-tile.is-landmark {
+  background: linear-gradient(140deg, #dce5ce, #bbc9b1);
+}
+
+.mini-plan .mini-plan-tile.is-goal {
+  background: linear-gradient(140deg, #fcdf91, #eac178);
+  box-shadow: inset 0 0 0 2px #986430;
+}
+
+.mini-plan .mini-plan-tile.is-waypoint {
+  border: 2px dashed #396b60;
+  background: linear-gradient(140deg, #e4ecda, #bfd4c4);
+}
+
+.mini-plan .mini-plan-tile:not(.is-current, .is-furniture):hover {
+  box-shadow: inset 0 0 0 2px #906332;
+}
+
+.mini-plan .mini-plan-tile.is-trail::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px) auto auto calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #28715c;
+}
+
+.mini-plan .mini-plan-tile.is-furniture {
+  align-items: center;
+  cursor: not-allowed;
+  background: linear-gradient(135deg, #c0a485, #b59265);
+}
+
+.mini-plan .mini-plan-prop {
+  position: absolute;
+  inset: 5px 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 10px);
+  object-fit: contain;
+  filter: drop-shadow(2px 3px 2px #4e39196e);
+  pointer-events: none;
+}
+
+.mini-plan .is-landmark .mini-plan-prop {
+  top: 4px;
+  height: calc(100% - 36px);
+}
+
+.mini-plan .is-current.is-landmark .mini-plan-prop {
+  left: 24px;
+  width: calc(100% - 30px);
+}
+
+.mini-plan .mini-plan-place {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  padding: 3px 4px 2px;
+  border-radius: 2px;
+  color: #23322c;
+  background: #f9f0d9;
+  box-shadow: 0 1px 0 #66503545;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mini-plan .mini-plan-pawn {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: 1;
+  width: 33px;
+  height: 43px;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(1px 2px 1px #26271a75);
+  pointer-events: none;
+}
+
+.mini-plan .is-landmark .mini-plan-pawn {
+  top: 6px;
+  left: 4px;
+  width: 26px;
+  height: 35px;
+  transform: none;
+}
+
+.mini-plan .mini-plan-tile.is-current {
+  box-shadow: inset 0 0 0 2px #3f6956;
+}
+
+.mini-plan .mini-plan-tile:focus-visible {
+  z-index: 2;
+  outline: 3px solid #194a3b;
+  outline-offset: -3px;
+}
+
+.mini-plan .mini-plan-legend {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  align-items: center;
+  color: #423e30;
+  font-size: 12px;
+}
+
+.mini-plan .mini-plan-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mini-plan .mini-plan-legend img,
+.mini-plan .mini-plan-legend i {
+  display: inline-block;
+  width: 16px;
+  height: 17px;
+  object-fit: contain;
+}
+
+.mini-plan .mini-plan-legend-furniture {
+  border: 1px solid #97714c;
+  padding: 1px;
+  background: #ba9a73;
+}
+
+.mini-plan .mini-plan-legend-goal {
+  border: 2px solid #96673a;
+  background: #efc578;
+}
+
+.mini-plan .mini-plan-note {
+  min-width: 0;
+  padding: 16px 18px;
+  background: #f7ebd1;
+}
+
+.mini-plan .mini-plan-round {
+  color: #6d4d2b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.mini-plan .mini-plan-title {
+  margin: 6px 0 12px;
+  color: #263d33;
+  font: 700 25px/1.1 Georgia, serif;
+}
+
+.mini-plan .mini-plan-instruction,
+.mini-plan .mini-plan-feedback {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.mini-plan .mini-plan-directions {
+  margin: 11px 0;
+  padding: 10px 11px 10px 32px;
+  border-left: 2px solid #aa804d;
+  color: #4a3c2b;
+  background: #fff6df;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.mini-plan .mini-plan-progress {
+  margin-top: 14px;
+  border-block: 1px solid #cfb992;
+  padding: 7px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #245649;
+}
+
+.mini-plan .mini-plan-controls-note {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #4c4839;
+}
+
+.mini-plan .mini-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.mini-plan .mini-plan-actions button {
+  min-height: 33px;
+  border: 1px solid #967143;
+  border-radius: 3px;
+  padding: 5px 8px;
+  color: #3f3324;
+  background: #fcf2d9;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mini-plan .mini-plan-actions button:disabled {
+  opacity: .63;
+}
+
+.mini-plan .mini-plan-actions button:not(:disabled):hover,
+.mini-plan .mini-plan-actions .mini-plan-next {
+  background: #f1c475;
+}
+
+.mini-plan .mini-plan-feedback {
+  min-height: 2.7em;
+  margin-top: 11px;
+  border-radius: 2px;
+  padding: 7px 9px;
+  color: #384d42;
+  background: #e5dfc5;
+}
+
+.mini-plan .mini-plan-feedback[data-tone="error"] {
+  color: #7a3025;
+  background: #f3dac2;
+}
+
+.mini-plan .mini-plan-feedback[data-tone="success"] {
+  color: #25553e;
+  background: #dce7cb;
+  font-weight: 700;
+}

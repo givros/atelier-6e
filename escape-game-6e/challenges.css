@@ -1,0 +1,135 @@
+.challenge-entry {
+  border-color: #9c8258;
+  color: #ffdd9c;
+}
+
+.challenge-dialog {
+  width: min(1040px, calc(100vw - 70px));
+  max-width: none;
+  max-height: calc(100dvh - 52px);
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #aa8555;
+  border-radius: 6px;
+  color: #fff3da;
+  color-scheme: light;
+  background: #162c2a;
+  box-shadow: 0 12px 50px #001312bf;
+}
+
+.challenge-dialog::backdrop { background: #071712d6; }
+.challenge-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - 54px); }
+.challenge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid #ac8b5a;
+  background: #102322;
+}
+
+.challenge-header h2 { margin-top: 3px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.05; }
+.challenge-header .eyebrow { color: #f5ca7a; }
+.challenge-kicker, .challenge-actions { display: flex; align-items: center; gap: 12px; }
+.challenge-close { position: static; width: 36px; height: 36px; }
+.challenge-stamp {
+  border: 1px solid #85b395;
+  border-radius: 3px;
+  padding: 3px 7px;
+  color: #d3f0d7;
+  background: #254c39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.challenge-scroll { min-height: 0; overflow: auto; scrollbar-color: #ae8b56 #162c2a; }
+.challenge-stage { padding: 20px 22px 24px; }
+.challenge-menu { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr); background: #f5ead1; color: #182b26; }
+.challenge-cover { isolation: isolate; position: relative; display: grid; align-items: end; border-right: 1px solid #b89a6b; min-height: 315px; }
+.challenge-cover img { z-index: -2; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% center; }
+.challenge-cover::after { content: ""; z-index: -1; position: absolute; inset: 0; background: linear-gradient(0deg, #102522f5, #10252200 54%); }
+.challenge-cover p { margin: 20px; color: #ffe4a8; font-weight: 700; font-size: 17px; }
+.challenge-list { display: grid; gap: 9px; list-style: none; margin: 0; padding: 22px; }
+.challenge-ticket {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #b9a17c;
+  border-left: 5px solid #987448;
+  border-radius: 3px;
+  padding: 12px 14px;
+  color: #182b26;
+  background: #fff8e7;
+  box-shadow: 0 2px #deccaa;
+  text-align: left;
+}
+.challenge-ticket:hover { border-color: #977447; background: #f6e5bd; }
+.challenge-ticket:active { transform: translateY(1px); box-shadow: none; }
+.ticket-text { display: grid; gap: 3px; }
+.ticket-category { color: #755334; font-size: 12px; font-weight: 700; }
+.ticket-text strong { font: 700 22px/1.1 Georgia, serif; }
+.ticket-prompt { font-size: 14px; line-height: 1.3; }
+.ticket-action { color: #674723; font: 700 24px/1 Georgia, serif; }
+.ticket-passed { color: #31523a; border: 1px solid #9db58d; border-radius: 3px; padding: 4px 6px; font: 700 12px/1 Arial, sans-serif; background: #edf2db; }
+
+.challenge-hotspot,
+.challenge-hotspot:hover,
+.challenge-hotspot:focus-visible {
+  width: max(44px, var(--hit-width, 44px));
+  height: max(44px, var(--hit-height, 44px));
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+}
+.challenge-hotspot::before { content: none; }
+.challenge-hotspot .hotspot-label { z-index: 1; bottom: calc(100% + 4px); }
+.challenge-prop {
+  position: absolute;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  filter: var(--prop-tone);
+}
+.challenge-hotspot:hover .challenge-prop,
+.challenge-hotspot:focus-visible .challenge-prop {
+  filter: var(--prop-tone) drop-shadow(0 0 5px #ffe2a785);
+}
+
+#mini-bag {
+  --prop-tone: brightness(.91) saturate(.83) drop-shadow(2px 3px 2px #302217af);
+}
+#mini-bag .challenge-prop { inset: 0; width: 100%; height: 100%; }
+
+#mini-memo {
+  --prop-tone: brightness(.94) saturate(.9) drop-shadow(1px 3px 2px #492b168f);
+}
+#mini-memo .challenge-prop {
+  left: 2%;
+  top: 17%;
+  width: 71%;
+  height: 65%;
+  object-fit: fill;
+  border-radius: 2px;
+  transform: skewX(-15deg) rotate(-8deg);
+}
+#mini-memo .challenge-prop:nth-of-type(2) {
+  left: 28%;
+  top: 29%;
+  transform: skewX(-17deg) rotate(9deg);
+}
+
+#mini-plan {
+  --prop-tone: brightness(.91) saturate(.9) drop-shadow(3px 3px 2px #3827199c);
+}
+#mini-plan .challenge-prop {
+  left: 50%;
+  top: 50%;
+  height: 50%;
+  width: 20%;
+  transform: translate(-50%, -50%);
+}

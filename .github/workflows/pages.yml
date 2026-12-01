@@ -1,4 +1,4 @@
-name: Publier Déclic OS
+name: Publier Atelier 6e
 
 on:
   push:
@@ -28,7 +28,10 @@ jobs:
       - name: Préparer GitHub Pages
         uses: actions/configure-pages@v5
       - name: Construire le site
-        run: python3 src/build.py _site/index.html
+        run: |
+          python3 src/build.py _site/index.html
+          mkdir -p _site/escape-game-6e
+          cp -R escape-game-6e/. _site/escape-game-6e/
       - name: Charger le site
         uses: actions/upload-pages-artifact@v4
         with:
