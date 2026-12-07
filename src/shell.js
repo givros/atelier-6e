@@ -24,9 +24,8 @@
     document.querySelector('#reset-dialog p').textContent = 'Les fichiers et le résultat de cette évaluation seront effacés.';
   }
   if (animalAssessment) {
-    const modeLink = document.getElementById('mode-link');
-    modeLink.href = '?';
-    modeLink.lastElementChild.textContent = 'Entraînement';
+    document.getElementById('mode-link').remove();
+    document.getElementById('screen-button').remove();
     document.title = 'Déclic OS · Ma fiche animal';
     document.querySelector('.brand p').textContent = 'Ma fiche animal · Évaluation';
     document.getElementById('desktop-label').textContent = 'Bureau d’évaluation';
@@ -143,9 +142,9 @@
   });
 
   const screenButton = document.getElementById('screen-button');
-  screenButton.addEventListener('click', () => {
+  screenButton?.addEventListener('click', () => {
     const expanded = document.body.classList.toggle('desktop-expanded');
-    const panel = evaluation || animalAssessment ? 'l’évaluation' : 'les missions';
+    const panel = evaluation ? 'l’évaluation' : 'les missions';
     const label = expanded ? `Réafficher ${panel}` : 'Agrandir le bureau';
     screenButton.setAttribute('aria-label', label);
     screenButton.setAttribute('aria-expanded', String(!expanded));
