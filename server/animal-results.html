@@ -68,6 +68,11 @@
     }
 
     #results-status { margin: 12px 19px; }
+    .feedback-summary { padding: 10px 19px; border-block: 1px solid #dfe7f3; background: #f7faff; }
+    .feedback-summary h2 { margin: 0; font-size: 1rem; }
+    .feedback-summary p { margin: 2px 0; }
+    .feedback-summary ul:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 32px; margin: 4px 0 0; padding-left: 19px; }
+    .feedback-summary li { overflow-wrap: anywhere; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 9px 12px; text-align: left; vertical-align: middle; }
     thead th { background: #e9f0fa; }
@@ -93,6 +98,11 @@
     dialog header { align-items: center; margin-bottom: 8px; }
     dialog h2 { margin: 0; font-size: 1.25rem; }
     dialog p { margin: 8px 0; overflow-wrap: anywhere; }
+    .detail-feedback { margin: 12px 0; padding: 8px 12px; border: 1px solid #dfe7f3; border-radius: 6px; }
+    .detail-feedback summary { cursor: pointer; font-weight: 700; }
+    .detail-feedback dl { margin: 8px 0 0; }
+    .detail-feedback dt { font-weight: 700; }
+    .detail-feedback dd { margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -122,13 +132,18 @@
 
       <section class="results" aria-label="Remises d’évaluation">
         <p id="results-status" role="status">Chargement des remises…</p>
+        <section id="feedback-summary" class="feedback-summary" aria-labelledby="feedback-summary-title" hidden>
+          <h2 id="feedback-summary-title">Questionnaires</h2>
+          <p id="feedback-count"></p>
+          <ul id="feedback-subjects" aria-label="Demandes par matière" hidden></ul>
+        </section>
         <table id="results-table" hidden>
           <thead><tr>
             <th scope="col">Élève</th>
             <th scope="col">Classe</th>
             <th scope="col" class="number">Note sur 20</th>
             <th scope="col">Remis le</th>
-            <th scope="col">Barème</th>
+            <th scope="col">Détail</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -143,6 +158,10 @@
     </header>
     <p id="detail-summary"></p>
     <p id="detail-document"></p>
+    <details id="detail-feedback" class="detail-feedback">
+      <summary id="detail-feedback-title">Questionnaire</summary>
+      <div id="detail-feedback-content"></div>
+    </details>
     <table aria-label="Points par critère">
       <thead><tr><th scope="col">Critère</th><th scope="col" class="number">Points</th></tr></thead>
       <tbody id="detail-criteria"></tbody>
@@ -167,8 +186,14 @@
       const classFilter = document.getElementById("class-filter");
       const pupilFilter = document.getElementById("pupil-filter");
       const status = document.getElementById("results-status");
+      const feedbackSummary = document.getElementById("feedback-summary");
+      const feedbackCount = document.getElementById("feedback-count");
+      const feedbackSubjects = document.getElementById("feedback-subjects");
       const table = document.getElementById("results-table");
       const dialog = document.getElementById("result-detail");
+      const detailFeedback = document.getElementById("detail-feedback");
+      const detailFeedbackTitle = document.getElementById("detail-feedback-title");
+      const detailFeedbackContent = document.getElementById("detail-feedback-content");
       const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
       const formatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
       const pointsFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
@@ -203,6 +228,7 @@
         if (dialog.open) dialog.close();
         submissions = [];
         status.textContent = "";
+        renderFeedbackSummary([]);
         table.hidden = true;
         table.tBodies[0].replaceChildren();
         classFilter.replaceChildren(new Option("Toutes les classes", ""));
@@ -210,6 +236,9 @@
         for (const id of ["detail-title", "detail-summary", "detail-document", "detail-criteria"]) {
           document.getElementById(id).replaceChildren();
         }
+        detailFeedback.open = false;
+        detailFeedbackTitle.textContent = "Questionnaire";
+        detailFeedbackContent.replaceChildren();
         results.hidden = true;
         resultsActions.hidden = true;
         loginForm.reset();
@@ -246,13 +275,63 @@
         return `${pointsFormat.format(points)} / ${pointsFormat.format(max)}`;
       }
 
-      function openDetail({ student, result, submittedAt }) {
+      function renderFeedbackSummary(selected) {
+        const replies = selected.map(({ feedback }) => feedback).filter(Boolean);
+        const noHelp = replies.filter(({ noHelp }) => noHelp).length;
+        const counts = new Map();
+        for (const { subjects } of replies) {
+          for (const subject of new Set(subjects)) counts.set(subject, (counts.get(subject) || 0) + 1);
+        }
+        feedbackSummary.hidden = selected.length === 0;
+        const repliesLabel = replies.length > 1 ? "réponses" : "réponse";
+        const submissionsLabel = selected.length > 1 ? "remises" : "remise";
+        feedbackCount.textContent = selected.length
+          ? `${replies.length} ${repliesLabel} sur ${selected.length} ${submissionsLabel}${noHelp ? ` · ${noHelp} sans demande d’aide` : ""}`
+          : "";
+        const sortedSubjects = [...counts].sort(([firstSubject, firstCount], [secondSubject, secondCount]) =>
+          secondCount - firstCount || collator.compare(firstSubject, secondSubject));
+        feedbackSubjects.replaceChildren(...sortedSubjects.map(([subject, count]) => {
+          const item = document.createElement("li");
+          item.textContent = `${subject} · ${count}`;
+          return item;
+        }));
+        feedbackSubjects.hidden = sortedSubjects.length === 0;
+      }
+
+      function renderFeedbackDetail(feedback) {
+        detailFeedback.open = false;
+        detailFeedbackTitle.textContent = feedback ? "Questionnaire · Réponse reçue" : "Questionnaire · Sans réponse";
+        const entries = feedback ? [
+          ["Besoin d’aide", feedback.noHelp ? "Aucune aide demandée." : ""],
+          ["Matières à revoir", [...new Set(feedback.subjects)].join(", ")],
+          ["Aide souhaitée", [...new Set(feedback.needs)].join(", ")],
+          ["Commentaire", feedback.note],
+        ].filter(([, answer]) => answer) : [];
+        if (!entries.length) {
+          const message = document.createElement("p");
+          message.textContent = feedback ? "Aucune précision donnée." : "L’élève n’a pas répondu au questionnaire.";
+          detailFeedbackContent.replaceChildren(message);
+          return;
+        }
+        const answers = document.createElement("dl");
+        for (const [label, answer] of entries) {
+          const term = document.createElement("dt");
+          const description = document.createElement("dd");
+          term.textContent = label;
+          description.textContent = answer;
+          answers.append(term, description);
+        }
+        detailFeedbackContent.replaceChildren(answers);
+      }
+
+      function openDetail({ student, result, submittedAt, feedback }) {
         document.getElementById("detail-title").textContent = pupilName(student);
         document.getElementById("detail-summary").textContent =
           `${student.className} · ${formattedPoints(result.total, 20)} · ${formatter.format(new Date(submittedAt))}`;
         document.getElementById("detail-document").textContent = result.documentName
           ? `Document remis · ${result.documentName}`
           : "Aucun document enregistré";
+        renderFeedbackDetail(feedback);
         document.getElementById("detail-criteria").replaceChildren(...result.criteria.map(({ label, max, points }) => {
           const row = document.createElement("tr");
           row.append(cell("th", label), cell("td", formattedPoints(points, max), "number"));
@@ -272,6 +351,7 @@
         status.textContent = selected.length
           ? `${selected.length} ${selected.length === 1 ? "remise affichée" : "remises affichées"}`
           : submissions.length ? "Aucune remise pour ces filtres." : "Aucune remise enregistrée.";
+        renderFeedbackSummary(selected);
         table.tBodies[0].replaceChildren(...selected.map((submission) => {
           const { student, result, submittedAt } = submission;
           const row = document.createElement("tr");

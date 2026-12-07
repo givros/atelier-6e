@@ -11,17 +11,18 @@ const host = "127.0.0.1";
 const bodyLimit = 1024 * 1024;
 const teacherPage = path.join(__dirname, "animal-results.html");
 const submissionPath = "/api/animal-assessment/submissions";
+const feedbackPath = "/api/animal-assessment/feedback";
 const resultsPath = "/api/animal-assessment/results";
 const framePolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
-function readJson(request, RequestError) {
+function readJson(request, RequestError, limit = bodyLimit) {
   const type = (request.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase();
   if (type !== "application/json") {
     request.resume();
     throw new RequestError(415, "La remise doit être envoyée au format JSON.");
   }
-  if (Number(request.headers["content-length"]) > bodyLimit) {
+  if (Number(request.headers["content-length"]) > limit) {
     request.resume();
     throw new RequestError(413, "La remise dépasse la taille maximale.");
   }
@@ -29,9 +30,9 @@ function readJson(request, RequestError) {
     const chunks = [];
     let length = 0;
     request.on("data", (chunk) => {
-      if (length > bodyLimit) return;
+      if (length > limit) return;
       length += chunk.length;
-      if (length > bodyLimit) {
+      if (length > limit) {
         chunks.length = 0;
         reject(new RequestError(413, "La remise dépasse la taille maximale."));
       } else {
@@ -39,7 +40,7 @@ function readJson(request, RequestError) {
       }
     });
     request.once("end", () => {
-      if (length > bodyLimit) return;
+      if (length > limit) return;
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
       } catch {
@@ -53,6 +54,10 @@ function readJson(request, RequestError) {
 
 function storedName(attemptId) {
   return `${createHash("sha256").update(attemptId).digest("hex")}.json`;
+}
+
+function feedbackName(attemptId) {
+  return `feedback-${storedName(attemptId)}`;
 }
 
 function verifyRetry(previous, submission, RequestError) {
@@ -84,10 +89,37 @@ async function saveSubmission(directory, submission, verifyRetry) {
 
 async function listSubmissions(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
+  const fileNames = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
   const submissions = await Promise.all(entries
     .filter((entry) => entry.isFile() && /^[a-f0-9]{64}\.json$/.test(entry.name))
-    .map(async (entry) => JSON.parse(await fs.readFile(path.join(directory, entry.name), "utf8"))));
+    .map(async (entry) => {
+      const submission = JSON.parse(await fs.readFile(path.join(directory, entry.name), "utf8"));
+      const feedbackFile = feedbackName(submission.attemptId);
+      if (fileNames.has(feedbackFile)) {
+        submission.feedback = JSON.parse(await fs.readFile(path.join(directory, feedbackFile), "utf8"));
+      }
+      return submission;
+    }));
   return submissions.sort((left, right) => right.submittedAt.localeCompare(left.submittedAt));
+}
+
+async function saveFeedbackFile(directory, { attemptId, feedback }) {
+  try {
+    await fs.access(path.join(directory, storedName(attemptId)));
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+  const temporary = path.join(directory, `.${randomUUID()}.tmp`);
+  try {
+    await fs.writeFile(temporary, JSON.stringify(feedback), { flag: "wx", mode: 0o600 });
+    await fs.rename(temporary, path.join(directory, feedbackName(attemptId)));
+    return true;
+  } finally {
+    await fs.unlink(temporary).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
 }
 
 function send(response, status, contentType, content, head = false) {
@@ -108,7 +140,8 @@ function sendJson(response, status, value, head = false) {
   send(response, status, "application/json; charset=utf-8", JSON.stringify(value), head);
 }
 
-async function handle(request, response, { indexPage, store, acceptedHosts, gradeSubmission, RequestError }) {
+async function handle(request, response, { indexPage, store, acceptedHosts, gradeSubmission,
+  cleanFeedbackSubmission, feedbackBodyLimit, RequestError }) {
   const head = request.method === "HEAD";
   try {
     const requestHost = request.headers.host?.toLowerCase();
@@ -124,6 +157,12 @@ async function handle(request, response, { indexPage, store, acceptedHosts, grad
       const saved = await store.save(gradeSubmission(payload));
       const { attemptId, result, submittedAt } = saved.submission;
       sendJson(response, saved.created ? 201 : 200, { attemptId, result, submittedAt });
+      return;
+    }
+    if (request.method === "POST" && url.pathname === feedbackPath) {
+      const payload = cleanFeedbackSubmission(await readJson(request, RequestError, feedbackBodyLimit));
+      if (!await store.saveFeedback(payload)) throw new RequestError(404, "Remise introuvable.");
+      sendJson(response, 200, { ok: true });
       return;
     }
     if (request.method === "GET" || head) {
@@ -153,7 +192,8 @@ async function handle(request, response, { indexPage, store, acceptedHosts, grad
 }
 
 async function main() {
-  const { gradeSubmission: gradeEvidence, RequestError } = await import("./animal-evidence.mjs");
+  const { gradeSubmission: gradeEvidence, cleanFeedbackSubmission, feedbackBodyLimit, RequestError } =
+    await import("./animal-evidence.mjs");
   const gradeSubmission = (payload) => gradeEvidence(payload, score);
   const checkRetry = (previous, submission) => verifyRetry(previous, submission, RequestError);
   const [previewDirectory, portArgument, directory] = process.argv.slice(2);
@@ -171,11 +211,16 @@ async function main() {
     store = await openPostgres(password, checkRetry);
   } else {
     await fs.mkdir(directory, { recursive: true, mode: 0o700 });
-    store = { save: (submission) => saveSubmission(directory, submission, checkRetry), list: () => listSubmissions(directory) };
+    store = {
+      save: (submission) => saveSubmission(directory, submission, checkRetry),
+      saveFeedback: (payload) => saveFeedbackFile(directory, payload),
+      list: () => listSubmissions(directory),
+    };
   }
   const acceptedHosts = new Set([host, "localhost"].map((hostname) => port === 80 ? hostname : `${hostname}:${port}`));
   const server = http.createServer((request, response) => {
-    void handle(request, response, { store, indexPage, acceptedHosts, gradeSubmission, RequestError });
+    void handle(request, response, { store, indexPage, acceptedHosts, gradeSubmission,
+      cleanFeedbackSubmission, feedbackBodyLimit, RequestError });
   });
   server.requestTimeout = 15000;
   server.on("error", (error) => {

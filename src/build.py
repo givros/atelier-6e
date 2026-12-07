@@ -31,6 +31,9 @@ for marker, filename in {
 hosted_config = (source / "animal-hosted.js").read_text(encoding="utf-8").strip() if args.hosted else ""
 template = template.replace("/* ANIMAL HOSTED CONFIG */", hosted_config, 1)
 
+feedback_options = json.loads((source / "animal-feedback-options.json").read_text(encoding="utf-8"))
+template = template.replace("/* ANIMAL FEEDBACK OPTIONS */", f"window.DeclicAnimalFeedback = {json.dumps(feedback_options)};", 1)
+
 # Embed the CC0 Wikimedia Commons previews in the standalone HTML file.
 # Cat: https://commons.wikimedia.org/wiki/File:Kitten_sleeping.jpg
 # Dog: https://commons.wikimedia.org/wiki/File:Golden_Retriever_adult.jpg

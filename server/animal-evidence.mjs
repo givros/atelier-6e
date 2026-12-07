@@ -1,5 +1,9 @@
+import feedbackOptions from "../src/animal-feedback-options.json" with { type: "json" };
+
 const fileKinds = new Set(["file", "folder", "image", "document"]);
 const errorText = "Les données de la remise sont incomplètes ou invalides.";
+export const feedbackBodyLimit = 4096;
+const feedbackError = "Les réponses du questionnaire sont incomplètes ou invalides.";
 
 export class RequestError extends Error {
   constructor(status, message) {
@@ -88,4 +92,29 @@ export function gradeSubmission(payload, score) {
     result: { total, criteria, documentName },
     submittedAt: new Date().toISOString(),
   };
+}
+
+function cleanChoices(values, options) {
+  if (!Array.isArray(values) || values.length > options.length || values.some((value) => !options.includes(value))) {
+    throw new RequestError(400, feedbackError);
+  }
+  return options.filter((option) => values.includes(option));
+}
+
+export function cleanFeedbackSubmission(payload) {
+  if (!isRecord(payload) || typeof payload.attemptId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(payload.attemptId) ||
+      !isRecord(payload.feedback)) throw new RequestError(400, feedbackError);
+  const { feedback, attemptId } = payload;
+  if (typeof feedback.noHelp !== "boolean" || typeof feedback.note !== "string" ||
+      feedback.note.length > feedbackOptions.noteLimit ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(feedback.note)) {
+    throw new RequestError(400, feedbackError);
+  }
+  const subjects = cleanChoices(feedback.subjects, feedbackOptions.subjects);
+  const needs = cleanChoices(feedback.needs, feedbackOptions.needs);
+  const note = feedback.note.replace(/\r\n?/g, "\n").trim();
+  const hasDetail = Boolean(subjects.length || needs.length || note);
+  if (feedback.noHelp === hasDetail) throw new RequestError(400, feedbackError);
+  return { attemptId, feedback: { subjects, needs, note, noHelp: feedback.noHelp } };
 }

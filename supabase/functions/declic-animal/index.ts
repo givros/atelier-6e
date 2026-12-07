@@ -1,4 +1,4 @@
-import { gradeSubmission, RequestError } from "../../../server/animal-evidence.mjs";
+import { cleanFeedbackSubmission, feedbackBodyLimit, gradeSubmission, RequestError } from "../../../server/animal-evidence.mjs";
 import "../../../src/animal-rubric.js";
 
 type Submission = ReturnType<typeof gradeSubmission>;
@@ -16,6 +16,7 @@ const sessionHeader = "X-Teacher-Session";
 const teacherAuthError = "Saisis le code professeur pour accéder aux notes.";
 const routes = new Map([
   ["", "POST"],
+  ["/feedback", "POST"],
   ["/teacher/login", "POST"],
   ["/teacher/results", "GET"],
 ]);
@@ -124,6 +125,13 @@ async function submit(request: Request) {
   return json(saved.created ? 201 : 200, { attemptId, result, submittedAt });
 }
 
+async function submitFeedback(request: Request) {
+  const { attemptId, feedback } = cleanFeedbackSubmission(await readJson(request, feedbackBodyLimit));
+  const saved = await rpc<boolean>("declic_animal_save_feedback", { p_attempt_id: attemptId, p_feedback: feedback });
+  if (saved !== true) throw new RequestError(404, "Remise introuvable.");
+  return json(200, { ok: true });
+}
+
 async function logInTeacher(request: Request) {
   const body = await readJson(request, 1024);
   if (typeof body?.code !== "string" || !teacherCode.test(body.code)) {
@@ -172,6 +180,7 @@ Deno.serve(async (request: Request) => {
   try {
     if (route === "/teacher/login") return await logInTeacher(request);
     if (route === "/teacher/results") return await teacherResults(request);
+    if (route === "/feedback") return await submitFeedback(request);
     return await submit(request);
   } catch (error) {
     if (error instanceof RequestError) return json(error.status, { error: error.message });

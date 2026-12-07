@@ -8,6 +8,12 @@
   const storageKey = "declic-animal-assessment-v1";
   const hosted = window.DeclicAnimalHosted;
   const endpoint = hosted?.endpoint ?? "/api/animal-assessment/submissions";
+  const feedbackConfig = window.DeclicAnimalFeedback;
+  const feedbackEndpoint = (hosted?.endpoint ?? "/api/animal-assessment") + "/feedback";
+  const requestHeaders = hosted
+    ? { "Content-Type": "application/json", apikey: hosted.apiKey }
+    : { "Content-Type": "application/json" };
+  const credentials = hosted ? "omit" : "same-origin";
   const checks = [
     ["search", "Ouvre le navigateur et recherche une image de chien."],
     ["download", "Télécharge la photo dans <b>Téléchargements</b>."],
@@ -25,16 +31,23 @@
   ]);
   let state = load();
   let busy = false;
+  let feedbackBusy = false;
 
   function newCopy() {
-    return { activity: {}, pending: null, receipt: null };
+    return { activity: {}, pending: null, receipt: null, feedbackDraft: null, feedbackSent: false };
   }
 
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && typeof saved.activity === "object" && saved.activity) {
-        return { activity: saved.activity, pending: saved.pending, receipt: saved.receipt };
+        return {
+          activity: saved.activity,
+          pending: saved.pending,
+          receipt: saved.receipt,
+          feedbackDraft: saved.feedbackDraft ?? null,
+          feedbackSent: saved.feedbackSent === true,
+        };
       }
     } catch {
       // The current copy is still usable in memory.
@@ -83,6 +96,36 @@
           <button type="submit" class="app-button is-primary">Confirmer la remise</button>
         </div>
       </form>
+    </dialog>
+    <dialog class="site-dialog animal-feedback" id="animal-feedback"
+      aria-labelledby="animal-feedback-title" aria-describedby="animal-feedback-intro">
+      <form id="animal-feedback-form">
+        <div class="dialog-title">
+          <h2 id="animal-feedback-title" tabindex="-1">Un peu d’aide pour la suite ?</h2>
+        </div>
+        <p id="animal-feedback-intro">Ta fiche est rendue. Si tu veux, dis à ton professeur ce qui t’aiderait à progresser.</p>
+        <fieldset class="animal-feedback-fields">
+          <div class="animal-feedback-options">
+            <fieldset>
+              <legend>Qu’aimerais-tu retravailler ?</legend>
+              <div id="animal-feedback-subjects"></div>
+            </fieldset>
+            <fieldset>
+              <legend>Qu’est-ce qui t’aiderait ?</legend>
+              <div id="animal-feedback-needs"></div>
+            </fieldset>
+          </div>
+          <label class="animal-feedback-note">Un exemple ou une question précise (facultatif)
+            <textarea name="note" rows="2" placeholder="Par exemple, j’aimerais savoir comment apprendre une leçon."></textarea>
+          </label>
+          <label class="animal-feedback-no-help"><input type="checkbox" name="noHelp">Je n’ai pas besoin d’aide pour le moment.</label>
+        </fieldset>
+        <p id="animal-feedback-status" role="status"></p>
+        <div class="dialog-footer">
+          <button type="button" class="header-button" id="animal-skip-feedback">Passer</button>
+          <button type="submit" class="app-button is-primary">Envoyer mes réponses</button>
+        </div>
+      </form>
     </dialog>`;
   const dialog = content.querySelector("#animal-hand-in");
   const form = content.querySelector("#animal-identity");
@@ -90,6 +133,57 @@
   const status = content.querySelector("#animal-submit-status");
   const checklistStatus = document.getElementById("mission-status");
   const boxes = Array.from(content.querySelectorAll("[data-animal-check]"));
+  const feedbackDialog = content.querySelector("#animal-feedback");
+  const feedbackForm = content.querySelector("#animal-feedback-form");
+  const feedbackFields = feedbackForm.querySelector(".animal-feedback-fields");
+  const feedbackStatus = feedbackForm.querySelector("#animal-feedback-status");
+  const feedbackSkip = feedbackForm.querySelector("#animal-skip-feedback");
+  const feedbackSend = feedbackForm.querySelector("[type=submit]");
+  const { note, noHelp } = feedbackForm.elements;
+
+  if (feedbackConfig) {
+    note.maxLength = feedbackConfig.noteLimit;
+    for (const group of ["subjects", "needs"]) {
+      const options = feedbackForm.querySelector(`#animal-feedback-${group}`);
+      for (const value of feedbackConfig[group]) {
+        const label = options.appendChild(document.createElement("label"));
+        const input = label.appendChild(document.createElement("input"));
+        input.type = "checkbox";
+        input.name = group;
+        input.value = value;
+        label.append(value);
+      }
+    }
+  }
+  const feedbackChoices = Array.from(feedbackForm.querySelectorAll("input[name=subjects], input[name=needs]"));
+
+  function readFeedback() {
+    const formData = new FormData(feedbackForm);
+    return noHelp.checked
+      ? { subjects: [], needs: [], note: "", noHelp: true }
+      : { subjects: formData.getAll("subjects"), needs: formData.getAll("needs"), note: note.value, noHelp: false };
+  }
+
+  function updateFeedbackOptions() {
+    for (const input of feedbackChoices) {
+      if (noHelp.checked) input.checked = false;
+      input.disabled = noHelp.checked;
+    }
+    if (noHelp.checked) note.value = "";
+    note.disabled = noHelp.checked;
+  }
+
+  function openFeedback() {
+    if (!feedbackConfig || !state.receipt || state.feedbackSent || feedbackDialog.open) return;
+    const draft = state.feedbackDraft;
+    noHelp.checked = draft?.noHelp === true;
+    note.value = draft?.note ?? "";
+    for (const input of feedbackChoices) input.checked = draft?.[input.name]?.includes(input.value) ?? false;
+    updateFeedbackOptions();
+    feedbackStatus.textContent = "";
+    feedbackDialog.showModal();
+    feedbackForm.querySelector("#animal-feedback-title").focus();
+  }
 
   function refreshChecklist() {
     if (state.receipt) return;
@@ -111,7 +205,11 @@
   function renderSubmission() {
     content.querySelector(".animal-subject").classList.toggle("is-submitted", Boolean(state.receipt));
     if (state.receipt) {
-      submissionState.innerHTML = '<div class="animal-receipt" tabindex="-1"><strong>Copie rendue</strong><span>Note enregistrée dans l’espace professeur.</span></div><button type="button" id="animal-next-copy" class="app-button">Nouvelle copie</button>';
+      const feedbackAction = !feedbackConfig ? "" : state.feedbackSent
+        ? '<p class="animal-feedback-confirmation" role="status" tabindex="-1">Tes réponses ont été envoyées à ton professeur.</p>'
+        : '<button type="button" id="animal-open-feedback" class="app-button">Dire où j’ai besoin d’aide</button>';
+      submissionState.innerHTML = `<div class="animal-receipt" tabindex="-1"><strong>Copie rendue</strong><span>Note enregistrée dans l’espace professeur.</span></div>
+        <div class="animal-receipt-actions">${feedbackAction}<button type="button" id="animal-next-copy" class="app-button">Nouvelle copie</button></div>`;
     } else if (state.pending) {
       submissionState.innerHTML = '<button type="button" id="animal-retry" class="app-button is-primary">Réessayer l’envoi</button>';
       submissionState.firstElementChild.disabled = busy;
@@ -129,10 +227,8 @@
     try {
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: hosted
-          ? { "Content-Type": "application/json", apikey: hosted.apiKey }
-          : { "Content-Type": "application/json" },
-        credentials: hosted ? "omit" : "same-origin",
+        headers: requestHeaders,
+        credentials,
         signal: AbortSignal.timeout(10000),
         body: JSON.stringify(state.pending),
       });
@@ -151,8 +247,56 @@
       busy = false;
       renderSubmission();
       (submissionState.querySelector(".animal-receipt") || submissionState.firstElementChild)?.focus();
+      openFeedback();
     }
   }
+
+  feedbackForm.addEventListener("input", () => {
+    updateFeedbackOptions();
+    state.feedbackDraft = readFeedback();
+    feedbackStatus.textContent = "";
+    persist();
+  });
+  feedbackForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (feedbackBusy || !state.receipt || state.feedbackSent) return;
+    const feedback = readFeedback();
+    feedback.note = feedback.note.trim();
+    if (!feedback.noHelp && !feedback.subjects.length && !feedback.needs.length && !feedback.note) {
+      feedbackStatus.textContent = "Choisis une réponse ou clique sur « Passer ».";
+      feedbackChoices[0]?.focus();
+      return;
+    }
+    feedbackBusy = feedbackFields.disabled = feedbackSkip.disabled = feedbackSend.disabled = true;
+    feedbackStatus.textContent = "Envoi de tes réponses…";
+    try {
+      const response = await fetch(feedbackEndpoint, {
+        method: "POST",
+        headers: requestHeaders,
+        credentials,
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ attemptId: state.receipt.attemptId, feedback }),
+      });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error("Feedback not accepted");
+      state.feedbackSent = true;
+      state.feedbackDraft = null;
+      persist();
+      renderSubmission();
+      feedbackDialog.close();
+    } catch {
+      feedbackStatus.textContent = "Tes réponses sont conservées ici. Tu peux réessayer l’envoi.";
+    } finally {
+      feedbackBusy = feedbackFields.disabled = feedbackSkip.disabled = feedbackSend.disabled = false;
+      if (feedbackDialog.open) feedbackSend.focus();
+    }
+  });
+  feedbackSkip.addEventListener("click", () => feedbackDialog.close());
+  feedbackDialog.addEventListener("cancel", (event) => {
+    if (feedbackBusy) event.preventDefault();
+  });
+  feedbackDialog.addEventListener("close", () => {
+    submissionState.querySelector(".animal-feedback-confirmation, #animal-open-feedback")?.focus();
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -181,6 +325,7 @@
       dialog.showModal();
     }
     if (event.target.closest("#animal-retry")) sendCopy();
+    if (event.target.closest("#animal-open-feedback")) openFeedback();
     if (event.target.closest("#animal-next-copy") && state.receipt) {
       workspace.reset();
       state = newCopy();

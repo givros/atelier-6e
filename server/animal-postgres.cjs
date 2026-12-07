@@ -49,8 +49,15 @@ async function openPostgres(password, verifyRetry) {
       return { submission: previous, created: false };
     },
     async list() {
-      const { rows } = await pool.query(`select ${selection} from declic_animal.submissions order by submitted_at desc, attempt_id`);
+      const { rows } = await pool.query(
+        `select ${selection}, f.response as feedback from declic_animal.submissions
+         left join declic_animal.feedback f using (attempt_id) order by submitted_at desc, attempt_id`,
+      );
       return rows;
+    },
+    async saveFeedback({ attemptId, feedback }) {
+      const { rows } = await pool.query("select public.declic_animal_save_feedback($1, $2::jsonb) as saved", [attemptId, feedback]);
+      return rows[0].saved;
     },
   };
 }

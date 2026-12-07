@@ -1,0 +1,22 @@
+{
+  "subjects": [
+    "Français",
+    "Mathématiques",
+    "Anglais",
+    "Histoire-géographie / EMC",
+    "Sciences et technologie",
+    "Arts plastiques",
+    "Éducation musicale",
+    "EPS",
+    "Autre matière"
+  ],
+  "needs": [
+    "Comprendre les consignes",
+    "Apprendre mes leçons",
+    "Faire les exercices",
+    "M’organiser dans mon travail",
+    "Prendre la parole en classe",
+    "Utiliser l’ordinateur"
+  ],
+  "noteLimit": 240
+}
