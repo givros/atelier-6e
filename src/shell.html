@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#f2f5fa">
   <title>Déclic OS · Premiers pas sur ordinateur</title>
   <style>/* STYLES */</style>
+  <style>/* ANIMAL STYLES */</style>
+  <style>/* WRITER STYLES */</style>
 </head>
 <body>
   <header class="page-header">
@@ -17,6 +19,7 @@
     <div class="page-tools">
       <span class="grade"><span data-icon="laptop"></span> Classe de 6e</span>
       <a class="header-button mode-link" id="mode-link" href="?mode=eval"><span data-icon="flag"></span><span>Éval /20</span></a>
+      <a class="header-button" id="animal-mode-link" href="?mode=animal" hidden><span data-icon="file"></span><span>Évaluation · Animal</span></a>
       <button class="header-button screen-button" type="button" id="screen-button" aria-label="Agrandir le bureau" title="Agrandir le bureau" aria-controls="missions-panel" aria-expanded="true"><span data-screen-icon data-icon="expand"></span><span data-screen-label>Bureau seul</span></button>
       <button class="header-button" type="button" id="help-button"><span data-icon="help"></span><span>Aide</span></button>
     </div>
@@ -27,6 +30,12 @@
       <div class="wallpaper" aria-hidden="true"></div>
       <div class="desktop" id="desktop">
         <div class="desktop-icons" id="desktop-icons" aria-label="Raccourcis du bureau">
+          <button type="button" data-app="browser" data-animal-app class="desktop-icon" title="Double-clique pour ouvrir Navigateur" hidden>
+            <span class="app-tile tile-browser" data-icon="browser"></span><span>Navigateur</span>
+          </button>
+          <button type="button" data-app="writer" data-animal-app class="desktop-icon" title="Double-clique pour ouvrir Traitement de texte" hidden>
+            <span class="app-tile tile-writer" data-icon="writer"></span><span>Traitement de texte</span>
+          </button>
           <button type="button" data-app="files" class="desktop-icon" title="Double-clique pour ouvrir Explorateur">
             <span class="app-tile tile-files" data-icon="files"></span><span>Explorateur</span>
           </button>
@@ -55,6 +64,8 @@
           </label>
           <h3>Applications</h3>
           <div class="start-apps">
+            <button type="button" data-app="browser" data-animal-app hidden><span class="app-tile tile-browser" data-icon="browser"></span><span>Navigateur</span></button>
+            <button type="button" data-app="writer" data-animal-app hidden><span class="app-tile tile-writer" data-icon="writer"></span><span>Traitement de texte</span></button>
             <button type="button" data-app="files"><span class="app-tile tile-files" data-icon="files"></span><span>Explorateur</span></button>
             <button type="button" data-app="editor"><span class="app-tile tile-editor" data-icon="editor"></span><span>Bloc-notes</span></button>
             <button type="button" data-app="images"><span class="app-tile tile-images" data-icon="image"></span><span>Photos</span></button>
@@ -116,8 +127,13 @@
   <script>/* PHOTO DATA */</script>
   <script>/* ASSESSMENT SCRIPT */</script>
   <script>/* MAIL SCRIPT */</script>
+  <script>/* WRITER SCRIPT */</script>
+  <script>/* ANIMAL BROWSER SCRIPT */</script>
   <script>/* CORE SCRIPT */</script>
   <script>/* CHALLENGES SCRIPT */</script>
   <script>/* MISSIONS SCRIPT */</script>
+  <script>/* ANIMAL RUBRIC SCRIPT */</script>
+  <script>/* ANIMAL HOSTED CONFIG */</script>
+  <script>/* ANIMAL ASSESSMENT SCRIPT */</script>
 </body>
 </html>

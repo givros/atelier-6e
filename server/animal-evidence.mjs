@@ -1,0 +1,91 @@
+const fileKinds = new Set(["file", "folder", "image", "document"]);
+const errorText = "Les données de la remise sont incomplètes ou invalides.";
+
+export class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isIdentifier(value) {
+  return typeof value === "string" && /^[a-z0-9][a-z0-9._:-]{0,119}$/i.test(value);
+}
+
+function studentField(value, pattern, maximum) {
+  if (typeof value !== "string" || value.length > maximum * 2) throw new RequestError(400, errorText);
+  const field = value.normalize("NFC").trim();
+  if (field.length > maximum || !pattern.test(field)) throw new RequestError(400, errorText);
+  return field;
+}
+
+function cleanStudent(student) {
+  if (!isRecord(student)) throw new RequestError(400, errorText);
+  const personName = /^[\p{L}\p{M}][\p{L}\p{M} .’'-]*$/u;
+  const groupName = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .’'º°_-]*$/u;
+  return {
+    firstName: studentField(student.firstName, personName, 60),
+    lastName: studentField(student.lastName, personName, 80),
+    className: studentField(student.className, groupName, 35),
+  };
+}
+
+function plainField(value, maximum) {
+  return typeof value === "string" && value.length <= maximum &&
+    !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value);
+}
+
+function cleanFile(file) {
+  if (!isRecord(file)) throw new RequestError(400, errorText);
+  const downloadsRoot = file.id === "downloads" && file.kind === "folder" && file.parentId === null;
+  if (!isIdentifier(file.id) || !fileKinds.has(file.kind) ||
+      !plainField(file.name, 150) || !file.name.trim() ||
+      (!downloadsRoot && !isIdentifier(file.parentId)) ||
+      (file.sourceId != null && !isIdentifier(file.sourceId)) ||
+      (file.trashed != null && typeof file.trashed !== "boolean") ||
+      (file.downloaded != null && typeof file.downloaded !== "boolean") ||
+      (file.html != null && (typeof file.html !== "string" || file.html.length > 100000))) {
+    throw new RequestError(400, errorText);
+  }
+  return {
+    id: file.id,
+    name: file.name,
+    kind: file.kind,
+    parentId: file.parentId,
+    sourceId: file.sourceId,
+    html: file.kind === "document" ? file.html : undefined,
+    trashed: file.trashed === true,
+    downloaded: file.downloaded === true,
+  };
+}
+
+function cleanEvidence(evidence) {
+  if (!isRecord(evidence) || !Array.isArray(evidence.files) || evidence.files.length > 500 ||
+      !isRecord(evidence.activity)) throw new RequestError(400, errorText);
+  const { browser, search } = evidence.activity;
+  if ((browser != null && typeof browser !== "boolean") || (search != null && !plainField(search, 160))) {
+    throw new RequestError(400, errorText);
+  }
+  const files = evidence.files.map(cleanFile);
+  if (new Set(files.map((file) => file.id)).size !== files.length) throw new RequestError(400, errorText);
+  return { files, activity: { browser: browser === true, search: search || "" } };
+}
+
+export function gradeSubmission(payload, score) {
+  if (!isRecord(payload) || !isIdentifier(payload.attemptId) || payload.attemptId.length < 8) {
+    throw new RequestError(400, errorText);
+  }
+  const student = cleanStudent(payload.student);
+  const evidence = cleanEvidence(payload.evidence);
+  const { total, criteria, documentName } = score(evidence);
+  return {
+    attemptId: payload.attemptId,
+    student,
+    result: { total, criteria, documentName },
+    submittedAt: new Date().toISOString(),
+  };
+}

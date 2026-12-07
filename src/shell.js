@@ -1,6 +1,16 @@
 (() => {
-  const evaluation = new URLSearchParams(window.location.search).get('mode') === 'eval';
-  document.documentElement.dataset.mode = evaluation ? 'eval' : 'training';
+  const requestedMode = new URLSearchParams(window.location.search).get('mode');
+  const animalAssessment = requestedMode === 'animal';
+  const evaluation = requestedMode === 'eval';
+  document.documentElement.dataset.mode = animalAssessment ? 'animal' : evaluation ? 'eval' : 'training';
+  document.getElementById('animal-mode-link').hidden = evaluation || animalAssessment;
+  for (const shortcut of document.querySelectorAll('[data-app]')) {
+    const disabled = animalAssessment
+      ? !['files', 'browser', 'writer', 'trash'].includes(shortcut.dataset.app)
+      : shortcut.hasAttribute('data-animal-app');
+    shortcut.hidden = disabled;
+    shortcut.toggleAttribute('data-unavailable', disabled);
+  }
   if (evaluation) {
     const modeLink = document.getElementById('mode-link');
     modeLink.setAttribute('href', '?');
@@ -13,7 +23,21 @@
     document.getElementById('reset-title').textContent = 'Recommencer l’évaluation ?';
     document.querySelector('#reset-dialog p').textContent = 'Les fichiers et le résultat de cette évaluation seront effacés.';
   }
+  if (animalAssessment) {
+    const modeLink = document.getElementById('mode-link');
+    modeLink.href = '?';
+    modeLink.lastElementChild.textContent = 'Entraînement';
+    document.title = 'Déclic OS · Ma fiche animal';
+    document.querySelector('.brand p').textContent = 'Ma fiche animal · Évaluation';
+    document.getElementById('desktop-label').textContent = 'Bureau d’évaluation';
+    document.getElementById('missions-label').textContent = 'Ma fiche animal';
+    document.querySelector('#help-mission-tip strong').textContent = 'Rendre le travail';
+    document.querySelector('#help-mission-tip span').textContent = 'Enregistre ton document dans le bureau, puis rends ton travail depuis les consignes.';
+    document.getElementById('reset-button').hidden = true;
+  }
   const symbols = {
+    browser: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+    writer: '<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 11h8m-8 4h8m-8 3h5"/>',
     logo: '<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8m-4-4v4m-2-12 3 2-3 2"/>',
     laptop: '<rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20m-14 0h8"/>',
     files: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>',
@@ -58,6 +82,8 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">${path}</svg>`;
   };
   const appSymbols = {
+    browser: '<circle cx="16" cy="16" r="13" fill="#117d76"/><ellipse cx="16" cy="16" rx="6" ry="13" fill="none" stroke="#bafbf0" stroke-width="1.5"/><path d="M4 16h24M7 10h18M7 22h18" stroke="#bafbf0" stroke-width="1.5"/>',
+    writer: '<path d="M7 3h13l6 6v20H7z" fill="#e1edff"/><path d="M20 3v7h6" fill="#69a2e8"/><path d="M11 13h11m-11 5h11m-11 5h7" stroke="#1b5b9c" stroke-width="1.5" stroke-linecap="round"/>',
     files: '<path fill="#bf7d22" d="M3 7a2 2 0 0 1 2-2h8l3 3h11a2 2 0 0 1 2 2v15H3z"/><path fill="#fff1b4" d="M5 10h22v10H5z"/><path fill="#ffd369" d="M4 13h24a2 2 0 0 1 2 2.2l-1.5 10.2a2 2 0 0 1-2 1.6h-21a2 2 0 0 1-2-1.8L2 15.3A2 2 0 0 1 4 13z"/><path fill="#eea63e" d="M4 24h25l-.5 1.8a2 2 0 0 1-2 1.2h-21A2 2 0 0 1 4 24z"/>',
     editor: '<rect x="9" y="5" width="19" height="25" rx="3" fill="#497fc8"/><rect x="5" y="3" width="20" height="24" rx="2.5" fill="#e8f7ff"/><path fill="#79c4f5" d="M5 7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v2H5z"/><path d="M10 13h10m-10 4h10m-10 4h7" fill="none" stroke="#375f9a" stroke-width="1.5" stroke-linecap="round"/>',
     image: '<rect x="6" y="10" width="22" height="17" rx="2.5" transform="rotate(11 17 18)" fill="#7f94ed"/><rect x="3" y="4" width="23" height="19" rx="2.5" fill="#e5fbff"/><rect x="5" y="6" width="19" height="15" rx="1.5" fill="#85c9f2"/><circle cx="10" cy="10" r="2" fill="#fff0aa"/><path d="m5 19 5-4 3 2 4-6 7 8v2H5z" fill="#248071"/>',
@@ -119,11 +145,12 @@
   const screenButton = document.getElementById('screen-button');
   screenButton.addEventListener('click', () => {
     const expanded = document.body.classList.toggle('desktop-expanded');
-    const label = expanded ? `Réafficher ${evaluation ? 'l’évaluation' : 'les missions'}` : 'Agrandir le bureau';
+    const panel = evaluation || animalAssessment ? 'l’évaluation' : 'les missions';
+    const label = expanded ? `Réafficher ${panel}` : 'Agrandir le bureau';
     screenButton.setAttribute('aria-label', label);
     screenButton.setAttribute('aria-expanded', String(!expanded));
     screenButton.title = label;
     screenButton.querySelector('[data-screen-icon]').innerHTML = window.icon(expanded ? 'shrink' : 'expand', 18);
-    screenButton.querySelector('[data-screen-label]').textContent = expanded ? `Voir ${evaluation ? 'l’évaluation' : 'les missions'}` : 'Bureau seul';
+    screenButton.querySelector('[data-screen-label]').textContent = expanded ? `Voir ${panel}` : 'Bureau seul';
   });
 })();

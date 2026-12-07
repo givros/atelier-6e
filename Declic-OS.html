@@ -490,6 +490,180 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   .mouse-drop { min-width: 64px; font-size: .75rem; }
 }
 </style>
+  <style>
+.tile-browser { background: #e0fffa; }
+.tile-writer { background: #e0edff; }
+html[data-mode="animal"] .missions-panel { overflow: hidden; }
+html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 0; padding: 0; }
+.animal-subject { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; color: #141d2e; }
+.animal-task-body { min-height: 0; overflow-y: auto; padding: 16px 18px; }
+.animal-subject h3 { margin: 0 0 .65rem; font-size: 1.24rem; }
+.animal-subject p { margin: .55rem 0; line-height: 1.45; }
+.animal-checklist { min-inline-size: 0; margin: .95rem 0 0; padding: 0; border: 0; }
+.animal-checklist legend { padding: 0; font-weight: 700; }
+.animal-checklist #animal-checklist-help { margin: .35rem 0; color: #45546c; font-size: .88rem; }
+.animal-checklist ul { list-style: none; margin: 0; padding: 0; }
+.animal-checklist li { border-bottom: 1px solid #e1e8f3; }
+.animal-checklist li:last-child { border-bottom: 0; }
+.animal-checklist label {
+  display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .55rem; padding: .34rem .15rem;
+  line-height: 1.35;
+}
+.animal-checklist input {
+  appearance: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin: .12rem 0 0;
+  border: 1px solid #6f8199; border-radius: 3px; background: #fff; opacity: 1;
+}
+.animal-checklist input:checked { border-color: var(--indigo); background: var(--indigo); }
+.animal-checklist input:checked::after {
+  content: ""; width: .56rem; height: .32rem; margin-top: -.12rem; border: solid white;
+  border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+.animal-actions {
+  flex: 0 0 auto; margin-top: auto; padding: .7rem 18px; border-top: 1px solid #dce5ef; background: #f8faff;
+}
+.animal-subject .animal-submit-status:empty { display: none; }
+.animal-submit-status { color: #6a3a13; }
+.animal-receipt { display: grid; gap: .3rem; padding: .7rem; border: 1px solid #9dbbb5; border-radius: 6px; background: #e8f7f1; }
+.animal-subject.is-submitted .animal-task-body { display: none; }
+.animal-subject.is-submitted .animal-actions { margin-top: 0; border-top: 0; }
+.animal-subject #animal-next-copy { margin-top: .55rem; }
+.animal-hand-in form { display: grid; gap: .7rem; }
+.animal-hand-in label { display: grid; gap: .3rem; font-weight: 650; }
+.animal-hand-in input, .animal-search-form input {
+  min-width: 0; border: 1px solid #9eafc5; border-radius: 6px; padding: .55rem .65rem; background: white; color: #152034;
+}
+.animal-hand-in p { margin: 0; }
+.animal-browser-tabs { background: #e6ecf5; padding: .35rem .7rem 0; }
+.animal-browser-tabs span {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .8rem; border-radius: 7px 7px 0 0; background: white;
+}
+.animal-search-form {
+  flex: 0 0 auto; display: flex; gap: .45rem; align-items: center; padding: .55rem .7rem; border-bottom: 1px solid #dfe6f0;
+}
+.animal-search-form input { flex: 1; background: #f5f8fc; }
+.animal-browser-content { flex: 1; min-height: 0; overflow: auto; padding: .85rem; }
+.animal-browser-content h3 { margin: 0 0 .65rem; font-size: 1.2rem; }
+.animal-browser-home { text-align: center; display: grid; justify-items: center; align-content: center; height: 100%; color: #155e62; }
+.animal-browser-home h3 { margin: .5rem 0 .15rem; }
+.animal-browser-home p { margin: .25rem 0; color: #334459; }
+.animal-search-results { display: flex; flex-wrap: wrap; gap: .85rem; align-items: start; }
+.animal-image-result {
+  display: grid; text-align: left; width: min(174px, 100%); overflow: hidden; border: 1px solid #aebdcb; border-radius: 6px; padding: 0;
+  color: #14213a; background: white;
+}
+.animal-image-result:hover { border-color: #246077; background: #e7f2f6; }
+.animal-image-result img { width: 100%; aspect-ratio: 1.5; object-fit: cover; }
+.animal-image-result span { padding: .45rem .55rem; font-weight: 650; }
+.animal-browser-preview { display: grid; gap: .6rem; justify-items: start; }
+.animal-browser-preview > img { display: block; max-width: 100%; width: auto; max-height: 230px; border-radius: 5px; background: #edf2f7; }
+.animal-photo-preview { flex: 1; min-height: 0; padding: 1rem; background: #e7edf5; }
+.animal-photo-preview img { width: 100%; height: 100%; object-fit: contain; }
+</style>
+  <style>
+.writer-toolbar,
+.writer-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.writer-toolbar-group + .writer-toolbar-group {
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid #d5deeb;
+}
+
+.writer-format[aria-pressed="true"] {
+  background: #dce8ff;
+  border-color: #9ab0e7;
+  color: #172f75;
+}
+
+.writer-format[data-writer-command="bold"] { font-weight: 700; }
+.writer-format[data-writer-command="italic"] { font-style: italic; }
+.writer-format[data-writer-command="underline"] { text-decoration: underline; }
+
+.writer-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: #e6edf6;
+}
+
+.writer-scroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 18px 22px 24px;
+}
+
+.writer-page {
+  width: min(100%, 560px);
+  min-height: 440px;
+  margin-inline: auto;
+  padding: 30px clamp(19px, 5%, 37px);
+  border: 1px solid #c6d1e4;
+  background: #fff;
+  box-shadow: 0 3px 12px #263e7730;
+  color: #000;
+  font: 1rem/1.53 Arial, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: text;
+}
+
+.writer-page:focus-visible {
+  outline: 2px solid #4f69c4;
+  outline-offset: 1px;
+}
+
+.writer-page p { margin: 0 0 .7em; }
+.writer-page p:last-child { margin-bottom: 0; }
+.writer-page img {
+  max-width: 100%;
+  max-height: 220px;
+  height: auto;
+  margin-block: .2em;
+  vertical-align: middle;
+}
+
+.writer-status { flex: 0 0 auto; }
+
+.writer-image-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: min(520px, calc(100% - 32px));
+  padding: 17px;
+  border: 1px solid #b5c5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 18px 60px #10214f66;
+}
+
+.writer-image-dialog::backdrop { background: #12214755; }
+.writer-image-dialog h3 { margin: 0 0 12px; font-size: 1.06rem; }
+.writer-image-list { display: grid; gap: 6px; max-height: 330px; overflow: auto; padding: 3px; }
+.writer-image-list p { margin: 0; line-height: 1.4; }
+.writer-image-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 5px 8px;
+  border: 1px solid #d9e2f1;
+  border-radius: 7px;
+  background: #f9fbff;
+  text-align: left;
+}
+
+.writer-image-choice:hover { background: #ebf2ff; border-color: #b6c8ed; }
+.writer-image-choice img { width: 58px; height: 45px; flex-shrink: 0; border-radius: 4px; object-fit: cover; }
+.writer-image-choice span { min-width: 0; overflow-wrap: anywhere; }
+.writer-image-choice strong, .writer-image-choice small { display: block; }
+.writer-image-choice small { margin-top: 3px; font-size: .79rem; }
+.writer-image-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+</style>
 </head>
 <body>
   <header class="page-header">
@@ -500,6 +674,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     <div class="page-tools">
       <span class="grade"><span data-icon="laptop"></span> Classe de 6e</span>
       <a class="header-button mode-link" id="mode-link" href="?mode=eval"><span data-icon="flag"></span><span>Éval /20</span></a>
+      <a class="header-button" id="animal-mode-link" href="?mode=animal" hidden><span data-icon="file"></span><span>Évaluation · Animal</span></a>
       <button class="header-button screen-button" type="button" id="screen-button" aria-label="Agrandir le bureau" title="Agrandir le bureau" aria-controls="missions-panel" aria-expanded="true"><span data-screen-icon data-icon="expand"></span><span data-screen-label>Bureau seul</span></button>
       <button class="header-button" type="button" id="help-button"><span data-icon="help"></span><span>Aide</span></button>
     </div>
@@ -510,6 +685,12 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       <div class="wallpaper" aria-hidden="true"></div>
       <div class="desktop" id="desktop">
         <div class="desktop-icons" id="desktop-icons" aria-label="Raccourcis du bureau">
+          <button type="button" data-app="browser" data-animal-app class="desktop-icon" title="Double-clique pour ouvrir Navigateur" hidden>
+            <span class="app-tile tile-browser" data-icon="browser"></span><span>Navigateur</span>
+          </button>
+          <button type="button" data-app="writer" data-animal-app class="desktop-icon" title="Double-clique pour ouvrir Traitement de texte" hidden>
+            <span class="app-tile tile-writer" data-icon="writer"></span><span>Traitement de texte</span>
+          </button>
           <button type="button" data-app="files" class="desktop-icon" title="Double-clique pour ouvrir Explorateur">
             <span class="app-tile tile-files" data-icon="files"></span><span>Explorateur</span>
           </button>
@@ -538,6 +719,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
           </label>
           <h3>Applications</h3>
           <div class="start-apps">
+            <button type="button" data-app="browser" data-animal-app hidden><span class="app-tile tile-browser" data-icon="browser"></span><span>Navigateur</span></button>
+            <button type="button" data-app="writer" data-animal-app hidden><span class="app-tile tile-writer" data-icon="writer"></span><span>Traitement de texte</span></button>
             <button type="button" data-app="files"><span class="app-tile tile-files" data-icon="files"></span><span>Explorateur</span></button>
             <button type="button" data-app="editor"><span class="app-tile tile-editor" data-icon="editor"></span><span>Bloc-notes</span></button>
             <button type="button" data-app="images"><span class="app-tile tile-images" data-icon="image"></span><span>Photos</span></button>
@@ -597,8 +780,18 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   <noscript><p class="noscript">Active JavaScript dans ton navigateur pour utiliser le bureau et faire les missions.</p></noscript>
   <script>
 (() => {
-  const evaluation = new URLSearchParams(window.location.search).get('mode') === 'eval';
-  document.documentElement.dataset.mode = evaluation ? 'eval' : 'training';
+  const requestedMode = new URLSearchParams(window.location.search).get('mode');
+  const animalAssessment = requestedMode === 'animal';
+  const evaluation = requestedMode === 'eval';
+  document.documentElement.dataset.mode = animalAssessment ? 'animal' : evaluation ? 'eval' : 'training';
+  document.getElementById('animal-mode-link').hidden = evaluation || animalAssessment;
+  for (const shortcut of document.querySelectorAll('[data-app]')) {
+    const disabled = animalAssessment
+      ? !['files', 'browser', 'writer', 'trash'].includes(shortcut.dataset.app)
+      : shortcut.hasAttribute('data-animal-app');
+    shortcut.hidden = disabled;
+    shortcut.toggleAttribute('data-unavailable', disabled);
+  }
   if (evaluation) {
     const modeLink = document.getElementById('mode-link');
     modeLink.setAttribute('href', '?');
@@ -611,7 +804,21 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     document.getElementById('reset-title').textContent = 'Recommencer l’évaluation ?';
     document.querySelector('#reset-dialog p').textContent = 'Les fichiers et le résultat de cette évaluation seront effacés.';
   }
+  if (animalAssessment) {
+    const modeLink = document.getElementById('mode-link');
+    modeLink.href = '?';
+    modeLink.lastElementChild.textContent = 'Entraînement';
+    document.title = 'Déclic OS · Ma fiche animal';
+    document.querySelector('.brand p').textContent = 'Ma fiche animal · Évaluation';
+    document.getElementById('desktop-label').textContent = 'Bureau d’évaluation';
+    document.getElementById('missions-label').textContent = 'Ma fiche animal';
+    document.querySelector('#help-mission-tip strong').textContent = 'Rendre le travail';
+    document.querySelector('#help-mission-tip span').textContent = 'Enregistre ton document dans le bureau, puis rends ton travail depuis les consignes.';
+    document.getElementById('reset-button').hidden = true;
+  }
   const symbols = {
+    browser: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+    writer: '<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 11h8m-8 4h8m-8 3h5"/>',
     logo: '<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8m-4-4v4m-2-12 3 2-3 2"/>',
     laptop: '<rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20m-14 0h8"/>',
     files: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>',
@@ -656,6 +863,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">${path}</svg>`;
   };
   const appSymbols = {
+    browser: '<circle cx="16" cy="16" r="13" fill="#117d76"/><ellipse cx="16" cy="16" rx="6" ry="13" fill="none" stroke="#bafbf0" stroke-width="1.5"/><path d="M4 16h24M7 10h18M7 22h18" stroke="#bafbf0" stroke-width="1.5"/>',
+    writer: '<path d="M7 3h13l6 6v20H7z" fill="#e1edff"/><path d="M20 3v7h6" fill="#69a2e8"/><path d="M11 13h11m-11 5h11m-11 5h7" stroke="#1b5b9c" stroke-width="1.5" stroke-linecap="round"/>',
     files: '<path fill="#bf7d22" d="M3 7a2 2 0 0 1 2-2h8l3 3h11a2 2 0 0 1 2 2v15H3z"/><path fill="#fff1b4" d="M5 10h22v10H5z"/><path fill="#ffd369" d="M4 13h24a2 2 0 0 1 2 2.2l-1.5 10.2a2 2 0 0 1-2 1.6h-21a2 2 0 0 1-2-1.8L2 15.3A2 2 0 0 1 4 13z"/><path fill="#eea63e" d="M4 24h25l-.5 1.8a2 2 0 0 1-2 1.2h-21A2 2 0 0 1 4 24z"/>',
     editor: '<rect x="9" y="5" width="19" height="25" rx="3" fill="#497fc8"/><rect x="5" y="3" width="20" height="24" rx="2.5" fill="#e8f7ff"/><path fill="#79c4f5" d="M5 7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v2H5z"/><path d="M10 13h10m-10 4h10m-10 4h7" fill="none" stroke="#375f9a" stroke-width="1.5" stroke-linecap="round"/>',
     image: '<rect x="6" y="10" width="22" height="17" rx="2.5" transform="rotate(11 17 18)" fill="#7f94ed"/><rect x="3" y="4" width="23" height="19" rx="2.5" fill="#e5fbff"/><rect x="5" y="6" width="19" height="15" rx="1.5" fill="#85c9f2"/><circle cx="10" cy="10" r="2" fill="#fff0aa"/><path d="m5 19 5-4 3 2 4-6 7 8v2H5z" fill="#248071"/>',
@@ -717,12 +926,13 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   const screenButton = document.getElementById('screen-button');
   screenButton.addEventListener('click', () => {
     const expanded = document.body.classList.toggle('desktop-expanded');
-    const label = expanded ? `Réafficher ${evaluation ? 'l’évaluation' : 'les missions'}` : 'Agrandir le bureau';
+    const panel = evaluation || animalAssessment ? 'l’évaluation' : 'les missions';
+    const label = expanded ? `Réafficher ${panel}` : 'Agrandir le bureau';
     screenButton.setAttribute('aria-label', label);
     screenButton.setAttribute('aria-expanded', String(!expanded));
     screenButton.title = label;
     screenButton.querySelector('[data-screen-icon]').innerHTML = window.icon(expanded ? 'shrink' : 'expand', 18);
-    screenButton.querySelector('[data-screen-label]').textContent = expanded ? `Voir ${evaluation ? 'l’évaluation' : 'les missions'}` : 'Bureau seul';
+    screenButton.querySelector('[data-screen-label]').textContent = expanded ? `Voir ${panel}` : 'Bureau seul';
   });
 })();
 </script>
@@ -1219,6 +1429,482 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
 (() => {
   "use strict";
 
+  const blockTags = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "LI"]);
+  const discardedTags = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE"]);
+  const markTags = { bold: "strong", italic: "em", underline: "u" };
+  const shortcuts = { b: "bold", i: "italic", u: "underline" };
+
+  function normalizeDocument(source, resolveImage, includeImageSources) {
+    const doc = source.ownerDocument;
+    const documentBody = doc.createElement("div");
+    let paragraph = null;
+
+    function currentParagraph(center) {
+      if (!paragraph) {
+        paragraph = documentBody.appendChild(doc.createElement("p"));
+        if (center) paragraph.style.textAlign = "center";
+      }
+      return paragraph;
+    }
+
+    function addText(text, context) {
+      if (!text) return;
+      let target = currentParagraph(context.center);
+      for (const [mark, tag] of Object.entries(markTags)) {
+        if (!context[mark]) continue;
+        const last = target.lastElementChild;
+        target = last && last === target.lastChild && last.localName === tag
+          ? last
+          : target.appendChild(doc.createElement(tag));
+      }
+      target.append(doc.createTextNode(text));
+    }
+
+    function walk(node, context) {
+      if (node.nodeType === 3) {
+        addText(node.data, context);
+        return;
+      }
+      if (node.nodeType !== 1 || discardedTags.has(node.tagName)) return;
+      const { tagName } = node;
+      const style = node.style || {};
+      if (tagName === "BR") {
+        currentParagraph(context.center).append(doc.createElement("br"));
+        return;
+      }
+      if (tagName === "IMG") {
+        const id = node.dataset.imageId;
+        const asset = id && resolveImage(id);
+        if (!asset?.src) return;
+        const image = doc.createElement("img");
+        image.dataset.imageId = id;
+        image.alt = asset.alt || node.alt || "Image insérée";
+        if (includeImageSources) image.src = asset.src;
+        currentParagraph(context.center).append(image);
+        return;
+      }
+
+      const isParagraph = blockTags.has(tagName);
+      const alignment = isParagraph ? style.textAlign || node.getAttribute("align") : null;
+      const weight = style.fontWeight;
+      const formatting = {
+        center: alignment ? alignment.toLowerCase() === "center" : context.center,
+        bold: weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600
+          : context.bold || tagName === "B" || tagName === "STRONG",
+        italic: style.fontStyle ? /^(italic|oblique)/.test(style.fontStyle)
+          : context.italic || tagName === "I" || tagName === "EM",
+        underline: context.underline || tagName === "U" ||
+          /\bunderline\b/.test(style.textDecorationLine || style.textDecoration),
+      };
+      if (isParagraph) paragraph = null;
+      const paragraphCount = documentBody.childElementCount;
+      for (const child of node.childNodes) walk(child, formatting);
+      if (!isParagraph) return;
+      if (documentBody.childElementCount === paragraphCount) {
+        currentParagraph(formatting.center).append(doc.createElement("br"));
+      }
+      paragraph = null;
+    }
+
+    for (const child of source.childNodes) walk(child, {});
+    const onlyParagraph = documentBody.firstElementChild;
+    if (documentBody.childElementCount === 1 && !onlyParagraph.hasAttribute("style") &&
+        onlyParagraph.innerHTML === "<br>") return "";
+    return documentBody.innerHTML;
+  }
+
+  function render(body, api) {
+    const doc = body.ownerDocument;
+    const icon = (name) => api.icon?.(name, 16) || "";
+    const resolveImage = (id) => api.resolveEmbedded?.(id) || api.resolveImage?.(id) ||
+      api.imageChoices().find((item) => item.id === id);
+    const fileButton = (command, label, glyph, primary = false) => `
+      <button type="button" class="app-button${primary ? " is-primary" : ""}" data-writer-command="${command}">
+        ${icon(glyph)}<span>${label}</span>
+      </button>`;
+    const formatButton = (command, label, tooltip) => `
+      <button type="button" class="app-button writer-format" data-writer-command="${command}"
+        aria-pressed="false" title="${tooltip || label}">${label}</button>`;
+    body.innerHTML = `
+      <div class="app-toolbar writer-toolbar">
+        <div class="writer-toolbar-group" role="group" aria-label="Fichier">
+          ${fileButton("new", "Nouveau", "plus")}
+          ${fileButton("save", "Enregistrer", "save", true)}
+          ${fileButton("save-as", "Enregistrer sous", "file")}
+        </div>
+        <div class="writer-toolbar-group" role="group" aria-label="Mise en forme">
+          ${formatButton("bold", "Gras", "Gras (Ctrl ou ⌘ + B)")}
+          ${formatButton("italic", "Italique", "Italique (Ctrl ou ⌘ + I)")}
+          ${formatButton("underline", "Souligner", "Souligner (Ctrl ou ⌘ + U)")}
+          ${formatButton("center", "Centrer")}
+        </div>
+        ${fileButton("image", "Insérer une image", "image")}
+      </div>
+      <div class="writer-layout">
+        <div class="writer-scroll">
+          <div class="writer-page" contenteditable="true" role="textbox"
+            aria-label="Contenu du document" aria-multiline="true"
+            spellcheck="false"></div>
+        </div>
+        <div class="app-status writer-status" role="status"></div>
+      </div>`;
+
+    const toolbar = body.querySelector(".writer-toolbar");
+    const page = body.querySelector(".writer-page");
+    const status = body.querySelector(".writer-status");
+    const controls = Array.from(toolbar.querySelectorAll(".writer-format"));
+    let storedRange = null;
+    let draft = api.draft;
+    const initial = doc.createElement("template");
+    initial.innerHTML = draft.html || "";
+    page.innerHTML = normalizeDocument(initial.content, resolveImage, true) || "<p><br></p>";
+
+    function updateStatus(next) {
+      if (next && typeof next === "object" && "html" in next) draft = next;
+      const label = draft.location || "Nouveau document";
+      const text = draft.dirty ? `${label} · Modifications à enregistrer` : label;
+      if (status.textContent !== text) status.textContent = text;
+    }
+
+    function isInside(range) {
+      return range && page.contains(range.startContainer) && page.contains(range.endContainer);
+    }
+
+    function selectionRange() {
+      const selection = doc.getSelection();
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+      return isInside(range) ? range : null;
+    }
+
+    function rememberSelection() {
+      const range = selectionRange();
+      if (range) storedRange = range.cloneRange();
+    }
+
+    function restoreSelection() {
+      const remembered = isInside(storedRange) ? storedRange.cloneRange() : null;
+      page.focus({ preventScroll: true });
+      const range = remembered || doc.createRange();
+      if (!remembered) {
+        const lastParagraph = page.lastElementChild || page;
+        range.selectNodeContents(lastParagraph);
+        range.collapse(false);
+      }
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return range;
+    }
+
+    function updateFormatButtons() {
+      if (!selectionRange() || typeof doc.queryCommandState !== "function") return;
+      for (const button of controls) {
+        const command = button.dataset.writerCommand === "center" ? "justifyCenter" : button.dataset.writerCommand;
+        button.setAttribute("aria-pressed", String(doc.queryCommandState(command)));
+      }
+    }
+
+    function commit() {
+      rememberSelection();
+      const html = normalizeDocument(page, resolveImage, false);
+      if (html !== draft.html) updateStatus(api.update(html));
+      updateFormatButtons();
+    }
+
+    function applyFormat(command) {
+      restoreSelection();
+      if (typeof doc.execCommand !== "function") return;
+      const operation = command === "center"
+        ? (doc.queryCommandState("justifyCenter") ? "justifyLeft" : "justifyCenter")
+        : command;
+      doc.execCommand("styleWithCSS", false, false);
+      doc.execCommand(operation, false);
+      commit();
+    }
+
+    function insertAtSelection(node, range) {
+      const last = node.lastChild || node;
+      range.deleteContents();
+      range.insertNode(node);
+      range.setStartAfter(last);
+      range.collapse(true);
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      commit();
+    }
+
+    function insertPlainText(text) {
+      if (!text) return;
+      rememberSelection();
+      const range = restoreSelection();
+      if (doc.execCommand?.("insertText", false, text)) {
+        commit();
+        return;
+      }
+      const content = doc.createDocumentFragment();
+      for (const [index, line] of text.split(/\r\n?|\n/).entries()) {
+        if (index) content.append(doc.createElement("br"));
+        if (line) content.append(doc.createTextNode(line));
+      }
+      insertAtSelection(content, range);
+    }
+
+    function insertImage(choice) {
+      const range = restoreSelection();
+      const image = doc.createElement("img");
+      image.dataset.imageId = choice.id;
+      image.src = choice.src;
+      image.alt = choice.alt || choice.name || "Image insérée";
+      if (doc.execCommand?.("insertHTML", false, image.outerHTML)) {
+        commit();
+        return;
+      }
+      insertAtSelection(image, range);
+    }
+
+    function openImagePicker() {
+      rememberSelection();
+      if (body.querySelector(".writer-image-dialog")) return;
+      const dialog = doc.createElement("dialog");
+      dialog.className = "writer-image-dialog";
+      dialog.setAttribute("aria-labelledby", "writer-image-title");
+      dialog.innerHTML = `
+        <h3 id="writer-image-title">Insérer une image</h3>
+        <div class="writer-image-list"></div>
+        <div class="writer-image-actions">
+          <button type="button" class="app-button writer-image-cancel">Annuler</button>
+        </div>`;
+      const list = dialog.querySelector(".writer-image-list");
+      const cancel = dialog.querySelector(".writer-image-cancel");
+      const choices = api.imageChoices();
+
+      function dismiss() {
+        dialog.remove();
+      }
+
+      for (const choice of choices) {
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.className = "writer-image-choice";
+        button.dataset.writerImageId = choice.id;
+        const thumbnail = doc.createElement("img");
+        thumbnail.src = choice.src;
+        thumbnail.alt = "";
+        const label = doc.createElement("span");
+        const name = doc.createElement("strong");
+        name.textContent = choice.name;
+        const location = doc.createElement("small");
+        location.textContent = choice.location;
+        label.append(name, location);
+        button.append(thumbnail, label);
+        button.addEventListener("click", () => {
+          dismiss();
+          insertImage(choice);
+        });
+        list.append(button);
+      }
+      if (!choices.length) {
+        const empty = doc.createElement("p");
+        empty.textContent = "Enregistre une photo dans tes fichiers, puis reviens ici pour l’insérer.";
+        list.append(empty);
+      }
+      function cancelPicker() {
+        dismiss();
+        toolbar.querySelector('[data-writer-command="image"]').focus({ preventScroll: true });
+      }
+      cancel.addEventListener("click", cancelPicker);
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        cancelPicker();
+      });
+      body.append(dialog);
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      (list.querySelector("button") || cancel).focus();
+    }
+
+    function save(saveAs) {
+      commit();
+      updateStatus(api.save(saveAs));
+    }
+
+    toolbar.addEventListener("mousedown", (event) => {
+      if (!event.target.closest("[data-writer-command]")) return;
+      rememberSelection();
+      event.preventDefault();
+    });
+    toolbar.addEventListener("click", (event) => {
+      const command = event.target.closest("[data-writer-command]")?.dataset.writerCommand;
+      if (command === "new") api.newDocument();
+      if (command === "save") save(false);
+      if (command === "save-as") save(true);
+      if (command === "image") openImagePicker();
+      if (command === "bold" || command === "italic" || command === "underline" || command === "center") {
+        applyFormat(command);
+      }
+    });
+    body.onkeydown = (event) => {
+      if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.isComposing ||
+          event.target.closest(".file-dialog, .writer-image-dialog")) return;
+      const key = event.key.toLowerCase();
+      if (key === "s") {
+        event.preventDefault();
+        save(event.shiftKey);
+      } else if (shortcuts[key]) {
+        event.preventDefault();
+        rememberSelection();
+        applyFormat(shortcuts[key]);
+      }
+    };
+    page.addEventListener("focus", () => doc.execCommand?.("defaultParagraphSeparator", false, "p"));
+    page.addEventListener("input", commit);
+    page.addEventListener("blur", rememberSelection);
+    for (const eventName of ["pointerup", "keyup"]) {
+      page.addEventListener(eventName, () => {
+        rememberSelection();
+        updateFormatButtons();
+      });
+    }
+    page.addEventListener("paste", (event) => {
+      event.preventDefault();
+      insertPlainText(event.clipboardData?.getData("text/plain"));
+    });
+    page.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
+      if (isInside(range)) {
+        const selection = doc.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      insertPlainText(event.dataTransfer?.getData("text/plain"));
+    });
+    updateStatus(draft);
+    return { updateStatus };
+  }
+
+  window.DeclicWriter = { render };
+})();
+</script>
+  <script>
+(() => {
+  "use strict";
+
+  function render(body, { state, catalog, photoUrl, icon, emit, download, placeContext }) {
+    body.innerHTML = `
+      <div class="animal-browser-tabs"><span>${icon("browser", 16)} Recherche d’images</span></div>
+      <form class="animal-search-form" role="search">
+        <label for="animal-search-query" class="visually-hidden">Rechercher sur le Web</label>
+        <input id="animal-search-query" name="query" type="search" maxlength="160" autocomplete="off" placeholder="Rechercher sur le Web" required>
+        <button type="submit" class="app-button is-primary">${icon("search", 17)} Rechercher</button>
+      </form>
+      <div class="animal-browser-content"></div>
+      <p class="app-status" role="status">Recherche d’images intégrée au bureau</p>
+      <div class="file-context browser-image-context" role="group" aria-label="Actions sur l’image" hidden>
+        <button type="button" class="app-button" data-browser-action="save-image">${icon("save", 16)} Enregistrer l’image sous…</button>
+      </div>`;
+    const form = body.querySelector("form");
+    const input = form.elements.query;
+    const content = body.querySelector(".animal-browser-content");
+    const menu = body.querySelector(".browser-image-context");
+    const saveImage = menu.querySelector("button");
+    const previewSelector = ".animal-browser-preview img";
+    let contextImage = "";
+    let contextOrigin;
+    input.value = state.query;
+
+    function showResults() {
+      menu.hidden = true;
+      if (!state.query) {
+        content.innerHTML = `<div class="animal-browser-home">${icon("browser", 42)}
+          <h3>Recherche d’images</h3><p>Saisis des mots-clés dans la barre de recherche.</p></div>`;
+        return;
+      }
+      const results = window.DeclicAnimalRubric.imageResults(state.query);
+      if (state.selected) {
+        const animal = catalog[state.selected];
+        content.innerHTML = `<div class="animal-browser-preview">
+          <button type="button" class="app-button" data-browser-action="back">← Retour aux images</button>
+          <img src="${photoUrl(state.selected)}" alt="${animal.description}" tabindex="0">
+          <strong>${animal.label}</strong></div>`;
+        return;
+      }
+      content.innerHTML = `<h3>Images</h3><div class="animal-search-results">${results.length
+        ? results.map((id) => `<button type="button" class="animal-image-result" data-browser-image="${id}">
+            <img src="${photoUrl(id)}" alt=""><span>${catalog[id].label}</span>
+          </button>`).join("")
+        : "<p>Aucune image trouvée. Essaie d’autres mots-clés.</p>"}</div>`;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const query = input.value.trim();
+      if (!query) return;
+      state.query = query;
+      state.selected = "";
+      emit("browser-search", { query });
+      body.querySelector(".app-status").textContent = `Recherche · ${query}`;
+      showResults();
+    });
+    content.addEventListener("click", (event) => {
+      const result = event.target.closest("[data-browser-image]");
+      if (result) {
+        state.selected = result.dataset.browserImage;
+        showResults();
+        content.querySelector(previewSelector).focus();
+      } else {
+        const action = event.target.closest("[data-browser-action]")?.dataset.browserAction;
+        if (action === "back") {
+          state.selected = "";
+          showResults();
+          content.querySelector("[data-browser-image]")?.focus();
+        }
+      }
+    });
+    function openImageMenu(event, image, x, y) {
+      const result = image?.closest("[data-browser-image]");
+      contextImage = result?.dataset.browserImage || (image?.matches(previewSelector) ? state.selected : "");
+      if (!contextImage) return;
+      event.preventDefault();
+      contextOrigin = result || image;
+      placeContext(menu, body, x, y);
+      saveImage.focus();
+    }
+
+    content.addEventListener("contextmenu", (event) => {
+      const image = event.target.closest("img");
+      openImageMenu(event, image, event.clientX, event.clientY);
+    });
+    content.addEventListener("keydown", (event) => {
+      if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+      const image = event.target.matches(previewSelector) ? event.target : event.target.querySelector("img");
+      if (!image) return;
+      const bounds = image.getBoundingClientRect();
+      openImageMenu(event, image, bounds.left + 12, bounds.top + 16);
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      menu.hidden = true;
+      contextOrigin?.focus();
+    });
+    saveImage.addEventListener("click", () => {
+      if (menu.hidden || !contextImage) return;
+      menu.hidden = true;
+      contextOrigin?.focus();
+      download(contextImage);
+    });
+    showResults();
+  }
+
+  window.DeclicAnimalBrowser = { render };
+})();
+</script>
+  <script>
+(() => {
+  "use strict";
+
   const apps = {
     files: { title: "Explorateur", icon: "files" },
     editor: { title: "Bloc-notes", icon: "editor" },
@@ -1226,6 +1912,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     trash: { title: "Corbeille", icon: "trash" },
     images: { title: "Photos", icon: "image" },
     mail: { title: "Courriel", icon: "mail" },
+    browser: { title: "Navigateur", icon: "browser" },
+    writer: { title: "Traitement de texte", icon: "writer" },
   };
   const gallery = {
     cat: { label: "Chat", description: "Photo d’un chat" },
@@ -1243,12 +1931,16 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   const startEmpty = document.getElementById("start-empty");
   const toast = document.getElementById("toast");
   const evaluation = document.documentElement.dataset.mode === "eval";
-  const storeKey = evaluation ? "declic-os-eval-files-v1" : "declic-os-files-v1";
-  const workspaceKey = evaluation ? "declic-os-eval-workspace-v1" : "declic-os-workspace-v1";
+  const animalAssessment = document.documentElement.dataset.mode === "animal";
+  const storePrefix = animalAssessment ? "declic-os-animal" : evaluation ? "declic-os-eval" : "declic-os";
+  const storeKey = `${storePrefix}-files-v1`;
+  const workspaceKey = `${storePrefix}-workspace-v1`;
   const rootId = "documents";
+  const downloadsId = "downloads";
   const practiceRoot = "practice-home";
-  const practiceLocations = ["practice-inbox", "practice-work", "practice-images", "practice-archive", "practice-mail"];
-  const pinnedApps = ["files", "editor", "images"];
+  const practiceLocations = animalAssessment ? [downloadsId] :
+    ["practice-inbox", "practice-work", "practice-images", "practice-archive", "practice-mail"];
+  const pinnedApps = animalAssessment ? ["browser", "files", "writer"] : ["files", "editor", "images"];
   const windows = new Map();
   const taskButtons = new Map();
   let topLayer = 0;
@@ -1265,9 +1957,15 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   let editorText = "";
   let editorSavedText = "";
   let editorClipboard = "";
+  let writerFile = null;
+  let writerHtml = "";
+  let writerSavedHtml = "";
+  let writerView = null;
+  const browserState = { query: "", selected: "" };
   let toastTimer;
 
   function initialFiles() {
+    if (animalAssessment) return [{ id: downloadsId, name: "Téléchargements", kind: "folder", parentId: null }];
     if (evaluation) return practiceFiles();
     return [
       { id: "example-folder", name: "Mes exemples", kind: "folder", parentId: rootId },
@@ -1321,7 +2019,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       const cached = JSON.parse(localStorage.getItem(storeKey));
       if (Array.isArray(cached)) {
         const known = new Set(cached.map((file) => file.id));
-        return cached.concat(practiceFiles().filter((file) => !known.has(file.id)));
+        const defaults = animalAssessment ? initialFiles() : practiceFiles();
+        return cached.concat(defaults.filter((file) => !known.has(file.id)));
       }
     } catch {
       // The desktop remains usable if this browser restricts local storage.
@@ -1351,6 +2050,12 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       editorText = typeof saved?.editor?.text === "string" ? saved.editor.text : editorSavedText;
       const cut = byId(saved?.clipboard);
       if (cut && !isTrashed(cut)) clipboard = cut.id;
+      const documentFile = byId(saved?.writer?.fileId);
+      if (documentFile?.kind === "document" && !isTrashed(documentFile)) {
+        writerFile = documentFile.id;
+        writerSavedHtml = documentFile.html;
+      }
+      writerHtml = typeof saved?.writer?.html === "string" ? saved.writer.html : writerSavedHtml;
     } catch {
       // Files and the mission remain available in this session.
     }
@@ -1358,12 +2063,14 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
 
   function saveWorkspace() {
     try {
-      if (!editorFile && !editorText && !clipboard) {
+      if (!editorFile && !editorText && !clipboard && !writerFile && !writerHtml) {
         localStorage.removeItem(workspaceKey);
       } else {
         const editor = { fileId: editorFile };
         if (editorText !== editorSavedText) editor.text = editorText;
-        localStorage.setItem(workspaceKey, JSON.stringify({ editor, clipboard }));
+        const writer = { fileId: writerFile };
+        if (writerHtml !== writerSavedHtml) writer.html = writerHtml;
+        localStorage.setItem(workspaceKey, JSON.stringify({ editor, writer, clipboard }));
       }
     } catch {
       // The open editor and clipboard still work for this session.
@@ -1416,7 +2123,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     let firstResult = null;
     for (const entry of entries) {
       const title = searchableText(apps[entry.dataset.app]?.title || entry.textContent);
-      entry.hidden = !terms.every((term) => title.includes(term));
+      entry.hidden = entry.hasAttribute("data-unavailable") || !terms.every((term) => title.includes(term));
       if (!entry.hidden && !firstResult) firstResult = entry;
     }
     if (startEmpty) startEmpty.hidden = Boolean(firstResult);
@@ -1683,6 +2390,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     if (app === "mouse") renderMouse(body);
     if (app === "images") renderImages(body);
     if (app === "mail") window.DeclicMail.render(body, emit);
+    if (app === "browser") renderBrowser(body);
+    if (app === "writer") renderWriter(body);
   }
 
   function byId(id) {
@@ -1729,6 +2438,10 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       }
     };
     addChildren(rootId, "Documents");
+    if (animalAssessment) {
+      choices.splice(1, 0, { id: downloadsId, label: "Téléchargements" });
+      addChildren(downloadsId, "Téléchargements");
+    }
     return choices;
   }
 
@@ -1745,7 +2458,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   }
 
   function fileRow(file, selected, extra = "", movable = false) {
-    const appGlyph = { folder: "files", image: "image" }[file.kind];
+    const appGlyph = { folder: "files", image: "image", document: "writer" }[file.kind];
     const glyph = appGlyph ? window.appIcon(appGlyph, 21) : icon("file", 21);
     const id = escapeHtml(file.id);
     const dragTarget = file.kind === "folder" ? ` data-drop-folder="${id}"` : "";
@@ -1953,6 +2666,10 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       emitFile("file-open", file);
       return;
     }
+    if (file.kind === "document") {
+      openWriterFile(file);
+      return;
+    }
     const load = () => {
       if (editorFile !== file.id) {
         assignEditorFile(file);
@@ -2101,6 +2818,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   }
 
   function moveFile(file, destination, method) {
+    if (animalAssessment && file.id === downloadsId) return;
     const folder = byId(destination);
     if (isTrashed(file) || (destination !== rootId && (folder?.kind !== "folder" || isTrashed(folder)))) return;
     if (file.parentId === destination) {
@@ -2262,6 +2980,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   }
 
   function renderEditorStatus() {
+    if (bodyFor("writer")) writerView?.updateStatus(writerDraft());
     const body = bodyFor("editor");
     if (!body) return;
     const file = byId(editorFile);
@@ -2334,10 +3053,10 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     return id === rootId || (folder?.kind === "folder" && !isTrashed(folder));
   }
 
-  function saveFields(targetId) {
+  function saveFields(targetId, filename = "") {
     return `
       <label>Nom du fichier
-        <input type="text" name="filename" maxlength="65" autocomplete="off" required>
+        <input type="text" name="filename" maxlength="65" autocomplete="off" value="${escapeHtml(filename)}" required>
       </label>
       <label>Dossier
         <select name="parentId">${folderChoices()
@@ -2368,8 +3087,138 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     return `data:image/jpeg;base64,${window.DeclicPhotos[id]}`;
   }
 
+  function renderBrowser(body) {
+    window.DeclicAnimalBrowser.render(body, {
+      state: browserState,
+      catalog: gallery,
+      photoUrl,
+      icon,
+      emit,
+      placeContext,
+      download: (sourceId) => {
+        const label = gallery[sourceId]?.label;
+        if (!label) return;
+        openForm("browser", "Enregistrer l’image", saveFields(downloadsId, `${label}.jpg`), "Enregistrer", (data) => {
+          const typedName = String(data.get("filename")).trim().normalize("NFC");
+          const error = validateFilename(typedName);
+          if (error) return error;
+          const name = withPhotoExtension(typedName);
+          if (!name) return "Garde l’extension .jpg ou .jpeg pour cette photo.";
+          const parentId = String(data.get("parentId"));
+          if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
+          if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
+          const file = { id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true };
+          files.push(file);
+          saveFiles();
+          render("files");
+          body.querySelector(".app-status").textContent = `${name} · ${folderName(parentId)}`;
+          notify(`« ${name} » a été enregistré dans ${folderName(parentId)}.`);
+          emitFile("browser-download", file);
+          return "";
+        });
+      },
+    });
+  }
+
+  function writerDraft() {
+    const file = byId(writerFile);
+    const location = file && !isTrashed(file) ? `${folderName(file.parentId)} / ${file.name}` : "Nouveau document";
+    return { html: writerHtml, fileId: writerFile, location, dirty: writerHtml !== writerSavedHtml };
+  }
+
+  function writerImage(file) {
+    if (file?.kind !== "image" || !gallery[file.sourceId]) return undefined;
+    return { id: file.id, name: file.name, location: folderName(file.parentId), src: photoUrl(file.sourceId), alt: gallery[file.sourceId].description };
+  }
+
+  function renderWriter(body) {
+    writerView = window.DeclicWriter.render(body, {
+      draft: writerDraft(),
+      update(html) {
+        writerHtml = html;
+        saveWorkspace();
+        emit("writer-change");
+        return writerDraft();
+      },
+      save: saveWriter,
+      newDocument: () => changeWriterFile(null),
+      imageChoices: () => files.filter((file) => file.kind === "image" && !isTrashed(file)).map(writerImage).filter(Boolean),
+      resolveEmbedded: (id) => writerImage(byId(id)),
+      icon,
+    });
+  }
+
+  function changeWriterFile(file) {
+    const applyFile = () => {
+      writerFile = file?.id || null;
+      writerSavedHtml = file?.html || "";
+      writerHtml = writerSavedHtml;
+      saveWorkspace();
+      render("writer");
+      bodyFor("writer")?.querySelector(".writer-page")?.focus();
+      emit("writer-change");
+      if (file) emitFile("file-open", file);
+    };
+    if (writerHtml === writerSavedHtml) {
+      applyFile();
+      return;
+    }
+    openForm("writer", file ? "Ouvrir un autre document ?" : "Créer un autre document ?",
+      "<p>Le document en cours contient des modifications à enregistrer.</p>",
+      file ? "Ouvrir le fichier" : "Créer un document vide", () => {
+        applyFile();
+        return "";
+      });
+  }
+
+  function openWriterFile(file) {
+    open("writer");
+    if (file.id !== writerFile) changeWriterFile(file);
+    else bodyFor("writer")?.querySelector(".writer-page")?.focus();
+  }
+
+  function saveWriter(saveAs) {
+    const current = byId(writerFile);
+    if (!saveAs && current && !isTrashed(current)) {
+      finishWriterSave(current);
+      return;
+    }
+    const targetId = current && !isTrashed(current) ? current.parentId : rootId;
+    openForm("writer", "Enregistrer le document", saveFields(targetId), "Enregistrer", (data) => {
+      const typedName = String(data.get("filename")).trim().normalize("NFC");
+      const error = validateFilename(typedName);
+      if (error) return error;
+      const name = typedName.toLowerCase().endsWith(".odt") ? typedName : `${typedName}.odt`;
+      const parentId = String(data.get("parentId"));
+      if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
+      if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
+      const file = { id: idForNewFile(), kind: "document", name, parentId, html: "" };
+      files.push(file);
+      finishWriterSave(file);
+      return "";
+    });
+  }
+
+  function finishWriterSave(file) {
+    file.html = writerHtml;
+    writerFile = file.id;
+    writerSavedHtml = writerHtml;
+    saveFiles();
+    saveWorkspace();
+    writerView?.updateStatus(writerDraft());
+    render("files");
+    notify(`« ${file.name} » a été enregistré dans ${folderName(file.parentId)}.`);
+    emitFile("file-save", file);
+  }
+
   function renderImages(body) {
     const photo = gallery[imageSource];
+    if (animalAssessment) {
+      body.innerHTML = `<div class="animal-photo-preview"><img src="${photoUrl(imageSource)}" alt="${photo.description}"></div><div class="app-status"></div>`;
+      body.onclick = null;
+      renderImageStatus();
+      return;
+    }
     body.innerHTML = `
       <div class="app-toolbar">
         ${toolbarButton("save-image", "Enregistrer l’image sous…", "save", false, true)}
@@ -2431,7 +3280,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     const available = file && !isTrashed(file);
     const location = available ? `${folderName(file.parentId)} / ${file.name}` : gallery[imageSource].label;
     body.querySelector(".app-status").textContent = location;
-    body.querySelector('[data-command="download-image"]').disabled = !available;
+    const downloadButton = body.querySelector('[data-command="download-image"]');
+    if (downloadButton) downloadButton.disabled = !available;
   }
 
   function saveImage() {
@@ -2558,6 +3408,13 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
     selectedTrash = null;
     explorerFolder = rootId;
     assignEditorFile(null);
+    writerFile = null;
+    writerHtml = "";
+    writerSavedHtml = "";
+    writerView = null;
+    browserState.query = "";
+    browserState.selected = "";
+    saveWorkspace();
     window.DeclicMail.reset();
     selectDesktopShortcut(null);
     setStart(false);
@@ -2616,6 +3473,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
       if (practiceMenu) practiceMenu.hidden = true;
       const photoContext = bodyFor("images")?.querySelector(".photo-context");
       if (photoContext) photoContext.hidden = true;
+      const browserContext = bodyFor("browser")?.querySelector(".browser-image-context");
+      if (browserContext) browserContext.hidden = true;
     }
   });
   document.addEventListener("keydown", (event) => {
@@ -2639,6 +3498,8 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
   window.Declic = {
     open,
     reset,
+    inspectWriterDraft: writerDraft,
+    hasUnsavedWriterChanges: () => writerHtml !== writerSavedHtml,
     copyEditorText,
     inspectFiles: () => files.map((file) => ({ ...file, trashed: isTrashed(file) })),
   };
@@ -2852,7 +3713,7 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
 </script>
   <script>
 (() => {
-  if (document.documentElement.dataset.mode === 'eval') return;
+  if (document.documentElement.dataset.mode !== 'training') return;
 
   const content = document.getElementById('mission-content');
   const list = document.getElementById('mission-list');
@@ -3499,6 +4360,406 @@ a.mission-next:focus-visible { outline: 3px solid #5170ff; outline-offset: 3px; 
 
   if (!isAvailable(state.active)) state.active = 0;
   render();
+})();
+</script>
+  <script>
+(() => {
+  "use strict";
+
+  const criteria = [
+    ["browser", "Ouvrir le navigateur", 1],
+    ["search", "Rechercher une image de chien", 2],
+    ["download", "Télécharger une image de chien", 2],
+    ["downloads", "Ranger l’image dans Téléchargements", 2],
+    ["folder", "Créer le dossier Animal", 2],
+    ["document", "Enregistrer le document, puis le ranger dans Animal", 2],
+    ["content", "Écrire le prénom et l’âge du chien", 2],
+    ["image", "Insérer la photo téléchargée", 2],
+    ["bold", "Mettre le titre en gras", 1],
+    ["center", "Centrer le titre", 1],
+    ["underline", "Souligner l’âge", 2],
+    ["italic", "Mettre le prénom en italique", 1],
+  ];
+
+  function normalized(value) {
+    return String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+  }
+
+  function animalTerms(query) {
+    const words = normalized(query);
+    return Object.entries({
+      dog: /\b(?:chiens?|chiots?|toutous?|canins?|canides?|golden|retrievers?|dogs?|pupp(?:y|ies))\b/,
+      cat: /\b(?:chats?|chatons?|cats?|kittens?)\b/,
+      rabbit: /\b(?:lapins?|rabbits?)\b/,
+    }).filter(([, pattern]) => pattern.test(words)).map(([id]) => id);
+  }
+
+  function imageResults(query) {
+    const animals = animalTerms(query);
+    if (animals.length) return animals;
+    return /\b(?:animaux|animal|photos?|images?)\b/.test(normalized(query)) ? ["cat", "dog", "rabbit"] : [];
+  }
+
+  function decode(value) {
+    const named = { amp: "&", lt: "<", gt: ">", nbsp: " ", quot: '"', apos: "'" };
+    return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|nbsp|quot|apos);/gi, (whole, entity) => {
+      if (entity[0] !== "#") return named[entity.toLowerCase()] ?? whole;
+      const code = /^#x/i.test(entity) ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    });
+  }
+
+  function readDocument(html) {
+    const lines = [];
+    const imageIds = new Set();
+    let line = { text: "", centered: false, styles: [] };
+    const active = new Set();
+    function endLine(centered = line.centered) {
+      if (line.text.trim()) lines.push(line);
+      line = { text: "", centered, styles: [] };
+    }
+    for (const token of String(html || "").slice(0, 100000).match(/<[^>]*>|[^<]+/g) || []) {
+      if (/^<p(?:\s|>)/i.test(token)) {
+        endLine(/\btext-align:\s*center\b/i.test(token));
+        active.clear();
+      } else if (token === "</p>" || /^<br\b/i.test(token)) {
+        endLine();
+      } else if (/^<\/?(?:strong|em|u)>$/i.test(token)) {
+        const tag = token.replace(/[^a-z]/gi, "").toLowerCase();
+        if (token[1] === "/") active.delete(tag);
+        else active.add(tag);
+      } else if (/^<img\b/i.test(token)) {
+        const id = token.match(/\bdata-image-id="([^"]+)"/i)?.[1];
+        if (id) imageIds.add(decode(id));
+      } else if (token[0] !== "<") {
+        const value = decode(token);
+        line.text += value;
+        for (const part of value.split("")) line.styles.push(new Set(active));
+      }
+    }
+    endLine();
+    return { lines, imageIds };
+  }
+
+  function styled(line, start, end, mark) {
+    return Boolean(line) && end > start && line.styles.slice(start, end)
+      .every((styles, offset) => /\s/.test(line.text[start + offset]) || styles.has(mark));
+  }
+
+  function field(lines, label, pattern) {
+    const labeled = lines.filter(({ text }) => label.test(text));
+    for (const line of labeled.length ? labeled : lines) {
+      const match = pattern.exec(line.text);
+      if (!match) continue;
+      const value = match[1].trim();
+      if (!value) continue;
+      const start = match.index + match[0].lastIndexOf(match[1]) + match[1].indexOf(value);
+      return { line, start, end: start + value.length };
+    }
+    return null;
+  }
+
+  function documentPoints(file, folders, downloadedImages) {
+    const insideAnimal = folders.has(file.parentId);
+    const { lines, imageIds } = readDocument(file.html);
+    const nameLabel = /^\s*(?:pr[ée]nom|nom)\s*(?:[:=]|$)/iu;
+    const ageLabel = /^\s*[âa]ge(?:\s*[:=]|\s+\d|\s*$)/iu;
+    const namePattern = /(?:^\s*(?:pr[ée]nom|nom)(?:\s*[:=]\s*|\s+)|(?:s[’']appelle|se nomme)\s+)([\p{L}][\p{L}\p{M}’' -]{0,48})(?=\s*$|[.;,!])/iu;
+    const agePattern = /\b(?<!\d[.,])(\d{1,2}(?:[.,]\d{1,2})?)(?=\s*(?:ans?|ann[ée]es?|mois)\b)/iu;
+    const name = field(lines, nameLabel, namePattern);
+    const age = field(lines, ageLabel, agePattern);
+    const title = lines.find((line) => line !== name?.line && line !== age?.line &&
+      !nameLabel.test(line.text) && !ageLabel.test(line.text));
+    const image = [...imageIds].some((id) => downloadedImages.has(id));
+    const titleStart = title?.text.search(/\S/) ?? 0;
+    return {
+      document: 1 + Number(insideAnimal),
+      content: Number(Boolean(name)) + Number(Boolean(age)),
+      image: image ? 2 : 0,
+      bold: Number(styled(title, titleStart, title?.text.trimEnd().length ?? 0, "strong")),
+      center: Number(Boolean(title?.centered)),
+      underline: age && styled(age.line, age.start, age.end, "u") ? 2 : 0,
+      italic: name && styled(name.line, name.start, name.end, "em") ? 1 : 0,
+    };
+  }
+
+  function inspectEvidence({ files = [], activity = {} } = {}) {
+    const entries = Array.isArray(files) ? files.filter((entry) => entry && typeof entry.id === "string") : [];
+    const photos = entries.filter((file) => file.kind === "image" && file.sourceId === "dog" && file.downloaded === true);
+    const active = entries.filter((file) => !file.trashed);
+    const folders = new Set(active.filter((file) => file.kind === "folder" && normalized(file.name) === "animal").map((file) => file.id));
+    const photoIds = new Set(photos.map((file) => file.id));
+    const documents = active.filter((file) => file.kind === "document");
+    const points = {
+      browser: activity.browser === true ? 1 : 0,
+      search: animalTerms(activity.search).includes("dog") ? 2 : 0,
+      download: photos.length ? 2 : 0,
+      downloads: photos.some((file) => !file.trashed && file.parentId === "downloads") ? 2 : 0,
+      folder: folders.size ? 2 : 0,
+    };
+    return { points, folders, photoIds, documents };
+  }
+
+  function bestDocument({ folders, photoIds, documents }) {
+    let best = { file: null, points: {} };
+    let bestTotal = 0;
+    for (const file of documents) {
+      const points = documentPoints(file, folders, photoIds);
+      const total = Object.values(points).reduce((sum, value) => sum + value, 0);
+      if (total <= bestTotal) continue;
+      best = { file, points };
+      bestTotal = total;
+    }
+    return best;
+  }
+
+  function checklistProgress(evidence, draft) {
+    const desktop = inspectEvidence(evidence);
+    const hasDraft = Boolean(draft?.fileId || draft?.html);
+    const document = hasDraft
+      ? {
+          file: desktop.documents.find((file) => file.id === draft.fileId),
+          points: documentPoints(draft, desktop.folders, desktop.photoIds),
+        }
+      : bestDocument(desktop);
+    return {
+      search: desktop.points.browser === 1 && desktop.points.search === 2,
+      download: desktop.points.downloads === 2,
+      folder: desktop.points.folder === 2,
+      title: document.points.bold === 1 && document.points.center === 1,
+      identity: document.points.content === 2,
+      italic: document.points.italic === 1,
+      underline: document.points.underline === 2,
+      image: document.points.image === 2,
+      save: desktop.folders.has(document.file?.parentId) && !(hasDraft && draft.dirty),
+    };
+  }
+
+  function score(evidence) {
+    const desktop = inspectEvidence(evidence);
+    const best = bestDocument(desktop);
+    const points = { ...desktop.points, ...best.points };
+    const marked = criteria.map(([id, label, max]) => ({ id, label, max, points: points[id] ?? 0 }));
+    return {
+      total: marked.reduce((sum, item) => sum + item.points, 0),
+      criteria: marked,
+      documentName: best.file?.name ?? "",
+    };
+  }
+
+  const rubric = { score, checklistProgress, imageResults, animalTerms };
+  if (typeof module === "object" && module.exports) module.exports = rubric;
+  else globalThis.DeclicAnimalRubric = rubric;
+})();
+</script>
+  <script></script>
+  <script>
+(() => {
+  "use strict";
+
+  if (document.documentElement.dataset.mode !== "animal") return;
+  const rubric = window.DeclicAnimalRubric;
+  const workspace = window.Declic;
+  const content = document.getElementById("mission-content");
+  const storageKey = "declic-animal-assessment-v1";
+  const hosted = window.DeclicAnimalHosted;
+  const endpoint = hosted?.endpoint ?? "/api/animal-assessment/submissions";
+  const checks = [
+    ["search", "Ouvre le navigateur et recherche une image de chien."],
+    ["download", "Télécharge la photo dans <b>Téléchargements</b>."],
+    ["folder", "Crée un dossier <b>Animal</b>."],
+    ["title", "Écris un titre <b>centré et en gras</b>."],
+    ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
+    ["italic", "Mets le prénom en <b>italique</b>."],
+    ["underline", "<b>Souligne le nombre</b> qui indique l’âge."],
+    ["image", "Insère la photo téléchargée."],
+    ["save", "Enregistre le document dans <b>Animal</b>."],
+  ];
+  const workspaceChanges = new Set([
+    "browser-search", "browser-download", "writer-change", "file-save", "file-move",
+    "file-trash", "file-restore", "folder-create", "folder-rename",
+  ]);
+  let state = load();
+  let busy = false;
+
+  function newCopy() {
+    return { activity: {}, pending: null, receipt: null };
+  }
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && typeof saved.activity === "object" && saved.activity) {
+        return { activity: saved.activity, pending: saved.pending, receipt: saved.receipt };
+      }
+    } catch {
+      // The current copy is still usable in memory.
+    }
+    return newCopy();
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {
+      // Keep the current copy and submission in memory.
+    }
+  }
+
+  document.querySelector("#missions-panel .mission-index").hidden = true;
+  document.getElementById("mission-progress").hidden = true;
+  document.getElementById("mission-count").textContent = "/20";
+  document.getElementById("mission-count").setAttribute("aria-label", "Sur vingt points");
+
+  content.innerHTML = `
+    <article class="animal-subject" aria-labelledby="animal-subject-title">
+      <div class="animal-task-body">
+        <h3 id="animal-subject-title">Présente un chien</h3>
+        <p>Crée une fiche pour le club animalier. Choisis le prénom et l’âge du chien.</p>
+        <fieldset class="animal-checklist" aria-describedby="animal-checklist-help">
+          <legend>Liste de vérification</legend>
+          <p id="animal-checklist-help">Ordre libre. Les cases se cochent seules.</p>
+          <ul>${checks.map(([id, label]) => `<li><label><input type="checkbox" value="${id}" data-animal-check disabled><span>${label}</span></label></li>`).join("")}</ul>
+        </fieldset>
+      </div>
+      <div class="animal-actions">
+        <div id="animal-submission-state"></div>
+        <p class="animal-submit-status" id="animal-submit-status" role="status"></p>
+      </div>
+    </article>
+    <dialog class="site-dialog animal-hand-in" id="animal-hand-in" aria-labelledby="animal-hand-in-title">
+      <form id="animal-identity">
+        <div class="dialog-title"><h2 id="animal-hand-in-title">Rendre ma fiche</h2></div>
+        <p id="animal-save-notice" hidden>Ton document a des modifications à enregistrer. Seule la version enregistrée sera corrigée.</p>
+        <label>Prénom de l’élève<input name="firstName" required maxlength="60" autocomplete="given-name"></label>
+        <label>Nom de l’élève<input name="lastName" required maxlength="60" autocomplete="family-name"></label>
+        <label>Classe<input name="className" required maxlength="16" spellcheck="false"></label>
+        <div class="dialog-footer">
+          <button type="button" class="header-button" id="animal-cancel">Revenir au bureau</button>
+          <button type="submit" class="app-button is-primary">Confirmer la remise</button>
+        </div>
+      </form>
+    </dialog>`;
+  const dialog = content.querySelector("#animal-hand-in");
+  const form = content.querySelector("#animal-identity");
+  const submissionState = content.querySelector("#animal-submission-state");
+  const status = content.querySelector("#animal-submit-status");
+  const checklistStatus = document.getElementById("mission-status");
+  const boxes = Array.from(content.querySelectorAll("[data-animal-check]"));
+
+  function refreshChecklist() {
+    if (state.receipt) return;
+    const evidence = state.pending?.evidence ?? { files: workspace.inspectFiles(), activity: state.activity };
+    const draft = state.pending ? null : workspace.inspectWriterDraft();
+    const progress = rubric.checklistProgress(evidence, draft);
+    let updated = false;
+    let count = 0;
+    for (const box of boxes) {
+      const checked = progress[box.value];
+      count += Number(checked);
+      if (box.checked === checked) continue;
+      box.checked = checked;
+      updated = true;
+    }
+    if (updated) checklistStatus.textContent = `${count} étapes validées sur ${boxes.length}.`;
+  }
+
+  function renderSubmission() {
+    content.querySelector(".animal-subject").classList.toggle("is-submitted", Boolean(state.receipt));
+    if (state.receipt) {
+      submissionState.innerHTML = '<div class="animal-receipt" tabindex="-1"><strong>Copie rendue</strong><span>Note enregistrée dans l’espace professeur.</span></div><button type="button" id="animal-next-copy" class="app-button">Nouvelle copie</button>';
+    } else if (state.pending) {
+      submissionState.innerHTML = '<button type="button" id="animal-retry" class="app-button is-primary">Réessayer l’envoi</button>';
+      submissionState.firstElementChild.disabled = busy;
+    } else {
+      submissionState.innerHTML = '<button type="button" id="animal-submit" class="app-button is-primary">Rendre mon travail</button>';
+    }
+    refreshChecklist();
+  }
+
+  async function sendCopy() {
+    if (busy || !state.pending) return;
+    busy = true;
+    status.textContent = "Envoi de la copie…";
+    renderSubmission();
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: hosted
+          ? { "Content-Type": "application/json", apikey: hosted.apiKey }
+          : { "Content-Type": "application/json" },
+        credentials: hosted ? "omit" : "same-origin",
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify(state.pending),
+      });
+      if (!response.ok) throw new Error("Submission not accepted");
+      const receipt = await response.json();
+      if (receipt.attemptId !== state.pending.attemptId || !Number.isInteger(receipt.result?.total)) {
+        throw new Error("Invalid receipt");
+      }
+      state.pending = null;
+      state.receipt = receipt;
+      persist();
+      status.textContent = "";
+    } catch {
+      status.textContent = "La remise est en attente. Ta copie est conservée sur ce navigateur. Tu peux réessayer l’envoi.";
+    } finally {
+      busy = false;
+      renderSubmission();
+      (submissionState.querySelector(".animal-receipt") || submissionState.firstElementChild)?.focus();
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const names = new FormData(form);
+    const student = Object.fromEntries(["firstName", "lastName", "className"]
+      .map((key) => [key, String(names.get(key)).trim()]));
+    for (const [key, value] of Object.entries(student)) {
+      if (value) continue;
+      form.elements[key].value = "";
+      form.elements[key].reportValidity();
+      return;
+    }
+    state.pending = {
+      attemptId: globalThis.crypto.randomUUID(),
+      student,
+      evidence: { files: workspace.inspectFiles(), activity: { ...state.activity } },
+    };
+    persist();
+    dialog.close();
+    sendCopy();
+  });
+  content.querySelector("#animal-cancel").addEventListener("click", () => dialog.close());
+  submissionState.addEventListener("click", (event) => {
+    if (event.target.closest("#animal-submit")) {
+      content.querySelector("#animal-save-notice").hidden = !workspace.hasUnsavedWriterChanges();
+      dialog.showModal();
+    }
+    if (event.target.closest("#animal-retry")) sendCopy();
+    if (event.target.closest("#animal-next-copy") && state.receipt) {
+      workspace.reset();
+      state = newCopy();
+      form.reset();
+      persist();
+      renderSubmission();
+      submissionState.firstElementChild.focus();
+    }
+  });
+  window.addEventListener("declic:action", ({ detail }) => {
+    if (state.pending || state.receipt) return;
+    if (detail.type === "window-open" && detail.app === "browser" && !state.activity.browser) {
+      state.activity.browser = true;
+      persist();
+      refreshChecklist();
+    } else if (detail.type === "browser-search" && rubric.animalTerms(detail.query).includes("dog")) {
+      state.activity.search = detail.query;
+      persist();
+    }
+    if (workspaceChanges.has(detail.type)) refreshChecklist();
+  });
+  renderSubmission();
+  if (state.pending) status.textContent = "Une copie est en attente d’envoi.";
 })();
 </script>
 </body>

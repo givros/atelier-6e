@@ -1,0 +1,67 @@
+.tile-browser { background: #e0fffa; }
+.tile-writer { background: #e0edff; }
+html[data-mode="animal"] .missions-panel { overflow: hidden; }
+html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 0; padding: 0; }
+.animal-subject { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; color: #141d2e; }
+.animal-task-body { min-height: 0; overflow-y: auto; padding: 16px 18px; }
+.animal-subject h3 { margin: 0 0 .65rem; font-size: 1.24rem; }
+.animal-subject p { margin: .55rem 0; line-height: 1.45; }
+.animal-checklist { min-inline-size: 0; margin: .95rem 0 0; padding: 0; border: 0; }
+.animal-checklist legend { padding: 0; font-weight: 700; }
+.animal-checklist #animal-checklist-help { margin: .35rem 0; color: #45546c; font-size: .88rem; }
+.animal-checklist ul { list-style: none; margin: 0; padding: 0; }
+.animal-checklist li { border-bottom: 1px solid #e1e8f3; }
+.animal-checklist li:last-child { border-bottom: 0; }
+.animal-checklist label {
+  display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .55rem; padding: .34rem .15rem;
+  line-height: 1.35;
+}
+.animal-checklist input {
+  appearance: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin: .12rem 0 0;
+  border: 1px solid #6f8199; border-radius: 3px; background: #fff; opacity: 1;
+}
+.animal-checklist input:checked { border-color: var(--indigo); background: var(--indigo); }
+.animal-checklist input:checked::after {
+  content: ""; width: .56rem; height: .32rem; margin-top: -.12rem; border: solid white;
+  border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+.animal-actions {
+  flex: 0 0 auto; margin-top: auto; padding: .7rem 18px; border-top: 1px solid #dce5ef; background: #f8faff;
+}
+.animal-subject .animal-submit-status:empty { display: none; }
+.animal-submit-status { color: #6a3a13; }
+.animal-receipt { display: grid; gap: .3rem; padding: .7rem; border: 1px solid #9dbbb5; border-radius: 6px; background: #e8f7f1; }
+.animal-subject.is-submitted .animal-task-body { display: none; }
+.animal-subject.is-submitted .animal-actions { margin-top: 0; border-top: 0; }
+.animal-subject #animal-next-copy { margin-top: .55rem; }
+.animal-hand-in form { display: grid; gap: .7rem; }
+.animal-hand-in label { display: grid; gap: .3rem; font-weight: 650; }
+.animal-hand-in input, .animal-search-form input {
+  min-width: 0; border: 1px solid #9eafc5; border-radius: 6px; padding: .55rem .65rem; background: white; color: #152034;
+}
+.animal-hand-in p { margin: 0; }
+.animal-browser-tabs { background: #e6ecf5; padding: .35rem .7rem 0; }
+.animal-browser-tabs span {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .8rem; border-radius: 7px 7px 0 0; background: white;
+}
+.animal-search-form {
+  flex: 0 0 auto; display: flex; gap: .45rem; align-items: center; padding: .55rem .7rem; border-bottom: 1px solid #dfe6f0;
+}
+.animal-search-form input { flex: 1; background: #f5f8fc; }
+.animal-browser-content { flex: 1; min-height: 0; overflow: auto; padding: .85rem; }
+.animal-browser-content h3 { margin: 0 0 .65rem; font-size: 1.2rem; }
+.animal-browser-home { text-align: center; display: grid; justify-items: center; align-content: center; height: 100%; color: #155e62; }
+.animal-browser-home h3 { margin: .5rem 0 .15rem; }
+.animal-browser-home p { margin: .25rem 0; color: #334459; }
+.animal-search-results { display: flex; flex-wrap: wrap; gap: .85rem; align-items: start; }
+.animal-image-result {
+  display: grid; text-align: left; width: min(174px, 100%); overflow: hidden; border: 1px solid #aebdcb; border-radius: 6px; padding: 0;
+  color: #14213a; background: white;
+}
+.animal-image-result:hover { border-color: #246077; background: #e7f2f6; }
+.animal-image-result img { width: 100%; aspect-ratio: 1.5; object-fit: cover; }
+.animal-image-result span { padding: .45rem .55rem; font-weight: 650; }
+.animal-browser-preview { display: grid; gap: .6rem; justify-items: start; }
+.animal-browser-preview > img { display: block; max-width: 100%; width: auto; max-height: 230px; border-radius: 5px; background: #edf2f7; }
+.animal-photo-preview { flex: 1; min-height: 0; padding: 1rem; background: #e7edf5; }
+.animal-photo-preview img { width: 100%; height: 100%; object-fit: contain; }

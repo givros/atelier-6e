@@ -1,5 +1,5 @@
 (() => {
-  if (document.documentElement.dataset.mode === 'eval') return;
+  if (document.documentElement.dataset.mode !== 'training') return;
 
   const content = document.getElementById('mission-content');
   const list = document.getElementById('mission-list');

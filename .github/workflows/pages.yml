@@ -29,7 +29,7 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Construire le site
         run: |
-          python3 src/build.py _site/index.html
+          python3 src/build.py _site/index.html --hosted
           mkdir -p _site/escape-game-6e
           cp -R escape-game-6e/. _site/escape-game-6e/
       - name: Charger le site

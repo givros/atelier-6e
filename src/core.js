@@ -8,6 +8,8 @@
     trash: { title: "Corbeille", icon: "trash" },
     images: { title: "Photos", icon: "image" },
     mail: { title: "Courriel", icon: "mail" },
+    browser: { title: "Navigateur", icon: "browser" },
+    writer: { title: "Traitement de texte", icon: "writer" },
   };
   const gallery = {
     cat: { label: "Chat", description: "Photo d’un chat" },
@@ -25,12 +27,16 @@
   const startEmpty = document.getElementById("start-empty");
   const toast = document.getElementById("toast");
   const evaluation = document.documentElement.dataset.mode === "eval";
-  const storeKey = evaluation ? "declic-os-eval-files-v1" : "declic-os-files-v1";
-  const workspaceKey = evaluation ? "declic-os-eval-workspace-v1" : "declic-os-workspace-v1";
+  const animalAssessment = document.documentElement.dataset.mode === "animal";
+  const storePrefix = animalAssessment ? "declic-os-animal" : evaluation ? "declic-os-eval" : "declic-os";
+  const storeKey = `${storePrefix}-files-v1`;
+  const workspaceKey = `${storePrefix}-workspace-v1`;
   const rootId = "documents";
+  const downloadsId = "downloads";
   const practiceRoot = "practice-home";
-  const practiceLocations = ["practice-inbox", "practice-work", "practice-images", "practice-archive", "practice-mail"];
-  const pinnedApps = ["files", "editor", "images"];
+  const practiceLocations = animalAssessment ? [downloadsId] :
+    ["practice-inbox", "practice-work", "practice-images", "practice-archive", "practice-mail"];
+  const pinnedApps = animalAssessment ? ["browser", "files", "writer"] : ["files", "editor", "images"];
   const windows = new Map();
   const taskButtons = new Map();
   let topLayer = 0;
@@ -47,9 +53,15 @@
   let editorText = "";
   let editorSavedText = "";
   let editorClipboard = "";
+  let writerFile = null;
+  let writerHtml = "";
+  let writerSavedHtml = "";
+  let writerView = null;
+  const browserState = { query: "", selected: "" };
   let toastTimer;
 
   function initialFiles() {
+    if (animalAssessment) return [{ id: downloadsId, name: "Téléchargements", kind: "folder", parentId: null }];
     if (evaluation) return practiceFiles();
     return [
       { id: "example-folder", name: "Mes exemples", kind: "folder", parentId: rootId },
@@ -103,7 +115,8 @@
       const cached = JSON.parse(localStorage.getItem(storeKey));
       if (Array.isArray(cached)) {
         const known = new Set(cached.map((file) => file.id));
-        return cached.concat(practiceFiles().filter((file) => !known.has(file.id)));
+        const defaults = animalAssessment ? initialFiles() : practiceFiles();
+        return cached.concat(defaults.filter((file) => !known.has(file.id)));
       }
     } catch {
       // The desktop remains usable if this browser restricts local storage.
@@ -133,6 +146,12 @@
       editorText = typeof saved?.editor?.text === "string" ? saved.editor.text : editorSavedText;
       const cut = byId(saved?.clipboard);
       if (cut && !isTrashed(cut)) clipboard = cut.id;
+      const documentFile = byId(saved?.writer?.fileId);
+      if (documentFile?.kind === "document" && !isTrashed(documentFile)) {
+        writerFile = documentFile.id;
+        writerSavedHtml = documentFile.html;
+      }
+      writerHtml = typeof saved?.writer?.html === "string" ? saved.writer.html : writerSavedHtml;
     } catch {
       // Files and the mission remain available in this session.
     }
@@ -140,12 +159,14 @@
 
   function saveWorkspace() {
     try {
-      if (!editorFile && !editorText && !clipboard) {
+      if (!editorFile && !editorText && !clipboard && !writerFile && !writerHtml) {
         localStorage.removeItem(workspaceKey);
       } else {
         const editor = { fileId: editorFile };
         if (editorText !== editorSavedText) editor.text = editorText;
-        localStorage.setItem(workspaceKey, JSON.stringify({ editor, clipboard }));
+        const writer = { fileId: writerFile };
+        if (writerHtml !== writerSavedHtml) writer.html = writerHtml;
+        localStorage.setItem(workspaceKey, JSON.stringify({ editor, writer, clipboard }));
       }
     } catch {
       // The open editor and clipboard still work for this session.
@@ -198,7 +219,7 @@
     let firstResult = null;
     for (const entry of entries) {
       const title = searchableText(apps[entry.dataset.app]?.title || entry.textContent);
-      entry.hidden = !terms.every((term) => title.includes(term));
+      entry.hidden = entry.hasAttribute("data-unavailable") || !terms.every((term) => title.includes(term));
       if (!entry.hidden && !firstResult) firstResult = entry;
     }
     if (startEmpty) startEmpty.hidden = Boolean(firstResult);
@@ -465,6 +486,8 @@
     if (app === "mouse") renderMouse(body);
     if (app === "images") renderImages(body);
     if (app === "mail") window.DeclicMail.render(body, emit);
+    if (app === "browser") renderBrowser(body);
+    if (app === "writer") renderWriter(body);
   }
 
   function byId(id) {
@@ -511,6 +534,10 @@
       }
     };
     addChildren(rootId, "Documents");
+    if (animalAssessment) {
+      choices.splice(1, 0, { id: downloadsId, label: "Téléchargements" });
+      addChildren(downloadsId, "Téléchargements");
+    }
     return choices;
   }
 
@@ -527,7 +554,7 @@
   }
 
   function fileRow(file, selected, extra = "", movable = false) {
-    const appGlyph = { folder: "files", image: "image" }[file.kind];
+    const appGlyph = { folder: "files", image: "image", document: "writer" }[file.kind];
     const glyph = appGlyph ? window.appIcon(appGlyph, 21) : icon("file", 21);
     const id = escapeHtml(file.id);
     const dragTarget = file.kind === "folder" ? ` data-drop-folder="${id}"` : "";
@@ -735,6 +762,10 @@
       emitFile("file-open", file);
       return;
     }
+    if (file.kind === "document") {
+      openWriterFile(file);
+      return;
+    }
     const load = () => {
       if (editorFile !== file.id) {
         assignEditorFile(file);
@@ -883,6 +914,7 @@
   }
 
   function moveFile(file, destination, method) {
+    if (animalAssessment && file.id === downloadsId) return;
     const folder = byId(destination);
     if (isTrashed(file) || (destination !== rootId && (folder?.kind !== "folder" || isTrashed(folder)))) return;
     if (file.parentId === destination) {
@@ -1044,6 +1076,7 @@
   }
 
   function renderEditorStatus() {
+    if (bodyFor("writer")) writerView?.updateStatus(writerDraft());
     const body = bodyFor("editor");
     if (!body) return;
     const file = byId(editorFile);
@@ -1116,10 +1149,10 @@
     return id === rootId || (folder?.kind === "folder" && !isTrashed(folder));
   }
 
-  function saveFields(targetId) {
+  function saveFields(targetId, filename = "") {
     return `
       <label>Nom du fichier
-        <input type="text" name="filename" maxlength="65" autocomplete="off" required>
+        <input type="text" name="filename" maxlength="65" autocomplete="off" value="${escapeHtml(filename)}" required>
       </label>
       <label>Dossier
         <select name="parentId">${folderChoices()
@@ -1150,8 +1183,138 @@
     return `data:image/jpeg;base64,${window.DeclicPhotos[id]}`;
   }
 
+  function renderBrowser(body) {
+    window.DeclicAnimalBrowser.render(body, {
+      state: browserState,
+      catalog: gallery,
+      photoUrl,
+      icon,
+      emit,
+      placeContext,
+      download: (sourceId) => {
+        const label = gallery[sourceId]?.label;
+        if (!label) return;
+        openForm("browser", "Enregistrer l’image", saveFields(downloadsId, `${label}.jpg`), "Enregistrer", (data) => {
+          const typedName = String(data.get("filename")).trim().normalize("NFC");
+          const error = validateFilename(typedName);
+          if (error) return error;
+          const name = withPhotoExtension(typedName);
+          if (!name) return "Garde l’extension .jpg ou .jpeg pour cette photo.";
+          const parentId = String(data.get("parentId"));
+          if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
+          if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
+          const file = { id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true };
+          files.push(file);
+          saveFiles();
+          render("files");
+          body.querySelector(".app-status").textContent = `${name} · ${folderName(parentId)}`;
+          notify(`« ${name} » a été enregistré dans ${folderName(parentId)}.`);
+          emitFile("browser-download", file);
+          return "";
+        });
+      },
+    });
+  }
+
+  function writerDraft() {
+    const file = byId(writerFile);
+    const location = file && !isTrashed(file) ? `${folderName(file.parentId)} / ${file.name}` : "Nouveau document";
+    return { html: writerHtml, fileId: writerFile, location, dirty: writerHtml !== writerSavedHtml };
+  }
+
+  function writerImage(file) {
+    if (file?.kind !== "image" || !gallery[file.sourceId]) return undefined;
+    return { id: file.id, name: file.name, location: folderName(file.parentId), src: photoUrl(file.sourceId), alt: gallery[file.sourceId].description };
+  }
+
+  function renderWriter(body) {
+    writerView = window.DeclicWriter.render(body, {
+      draft: writerDraft(),
+      update(html) {
+        writerHtml = html;
+        saveWorkspace();
+        emit("writer-change");
+        return writerDraft();
+      },
+      save: saveWriter,
+      newDocument: () => changeWriterFile(null),
+      imageChoices: () => files.filter((file) => file.kind === "image" && !isTrashed(file)).map(writerImage).filter(Boolean),
+      resolveEmbedded: (id) => writerImage(byId(id)),
+      icon,
+    });
+  }
+
+  function changeWriterFile(file) {
+    const applyFile = () => {
+      writerFile = file?.id || null;
+      writerSavedHtml = file?.html || "";
+      writerHtml = writerSavedHtml;
+      saveWorkspace();
+      render("writer");
+      bodyFor("writer")?.querySelector(".writer-page")?.focus();
+      emit("writer-change");
+      if (file) emitFile("file-open", file);
+    };
+    if (writerHtml === writerSavedHtml) {
+      applyFile();
+      return;
+    }
+    openForm("writer", file ? "Ouvrir un autre document ?" : "Créer un autre document ?",
+      "<p>Le document en cours contient des modifications à enregistrer.</p>",
+      file ? "Ouvrir le fichier" : "Créer un document vide", () => {
+        applyFile();
+        return "";
+      });
+  }
+
+  function openWriterFile(file) {
+    open("writer");
+    if (file.id !== writerFile) changeWriterFile(file);
+    else bodyFor("writer")?.querySelector(".writer-page")?.focus();
+  }
+
+  function saveWriter(saveAs) {
+    const current = byId(writerFile);
+    if (!saveAs && current && !isTrashed(current)) {
+      finishWriterSave(current);
+      return;
+    }
+    const targetId = current && !isTrashed(current) ? current.parentId : rootId;
+    openForm("writer", "Enregistrer le document", saveFields(targetId), "Enregistrer", (data) => {
+      const typedName = String(data.get("filename")).trim().normalize("NFC");
+      const error = validateFilename(typedName);
+      if (error) return error;
+      const name = typedName.toLowerCase().endsWith(".odt") ? typedName : `${typedName}.odt`;
+      const parentId = String(data.get("parentId"));
+      if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
+      if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
+      const file = { id: idForNewFile(), kind: "document", name, parentId, html: "" };
+      files.push(file);
+      finishWriterSave(file);
+      return "";
+    });
+  }
+
+  function finishWriterSave(file) {
+    file.html = writerHtml;
+    writerFile = file.id;
+    writerSavedHtml = writerHtml;
+    saveFiles();
+    saveWorkspace();
+    writerView?.updateStatus(writerDraft());
+    render("files");
+    notify(`« ${file.name} » a été enregistré dans ${folderName(file.parentId)}.`);
+    emitFile("file-save", file);
+  }
+
   function renderImages(body) {
     const photo = gallery[imageSource];
+    if (animalAssessment) {
+      body.innerHTML = `<div class="animal-photo-preview"><img src="${photoUrl(imageSource)}" alt="${photo.description}"></div><div class="app-status"></div>`;
+      body.onclick = null;
+      renderImageStatus();
+      return;
+    }
     body.innerHTML = `
       <div class="app-toolbar">
         ${toolbarButton("save-image", "Enregistrer l’image sous…", "save", false, true)}
@@ -1213,7 +1376,8 @@
     const available = file && !isTrashed(file);
     const location = available ? `${folderName(file.parentId)} / ${file.name}` : gallery[imageSource].label;
     body.querySelector(".app-status").textContent = location;
-    body.querySelector('[data-command="download-image"]').disabled = !available;
+    const downloadButton = body.querySelector('[data-command="download-image"]');
+    if (downloadButton) downloadButton.disabled = !available;
   }
 
   function saveImage() {
@@ -1340,6 +1504,13 @@
     selectedTrash = null;
     explorerFolder = rootId;
     assignEditorFile(null);
+    writerFile = null;
+    writerHtml = "";
+    writerSavedHtml = "";
+    writerView = null;
+    browserState.query = "";
+    browserState.selected = "";
+    saveWorkspace();
     window.DeclicMail.reset();
     selectDesktopShortcut(null);
     setStart(false);
@@ -1398,6 +1569,8 @@
       if (practiceMenu) practiceMenu.hidden = true;
       const photoContext = bodyFor("images")?.querySelector(".photo-context");
       if (photoContext) photoContext.hidden = true;
+      const browserContext = bodyFor("browser")?.querySelector(".browser-image-context");
+      if (browserContext) browserContext.hidden = true;
     }
   });
   document.addEventListener("keydown", (event) => {
@@ -1421,6 +1594,8 @@
   window.Declic = {
     open,
     reset,
+    inspectWriterDraft: writerDraft,
+    hasUnsavedWriterChanges: () => writerHtml !== writerSavedHtml,
     copyEditorText,
     inspectFiles: () => files.map((file) => ({ ...file, trashed: isTrashed(file) })),
   };
