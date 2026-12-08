@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const version = 3;
+  const version = 4;
+  const requiredTitle = "La fiche de mon chien";
   const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
@@ -113,7 +114,27 @@
     return null;
   }
 
-  function documentPoints(file, folders, downloadedImages) {
+  function titlePoints(title) {
+    const start = title?.text.search(/\S/) ?? 0;
+    return {
+      bold: Number(styled(title, start, title?.text.trimEnd().length ?? 0, "strong")),
+      center: Number(Boolean(title?.centered)),
+    };
+  }
+
+  function requiredTitlePoints(lines) {
+    const expected = requiredTitle.toLowerCase();
+    let best = titlePoints();
+    for (const line of lines) {
+      if (line.text.trim().replace(/\s+/g, " ").toLowerCase() !== expected) continue;
+      const points = titlePoints(line);
+      if (points.bold + points.center > best.bold + best.center) best = points;
+      if (best.bold && best.center) break;
+    }
+    return best;
+  }
+
+  function documentPoints(file, folders, downloadedImages, rubricVersion) {
     const insideAnimal = folders.has(file.parentId);
     const { lines, imageIds } = readDocument(file.html);
     const nameLabel = /^\s*(?:pr[ée]nom|nom)\s*(?:[:=]|$)/iu;
@@ -122,23 +143,23 @@
     const agePattern = /\b(?<!\d[.,])(\d{1,2}(?:[.,]\d{1,2})?)(?=\s*(?:ans?|ann[ée]es?|mois)\b)/iu;
     const name = field(lines, nameLabel, namePattern);
     const age = field(lines, ageLabel, agePattern);
-    const title = lines.find((line) => line !== name?.line && line !== age?.line &&
-      !nameLabel.test(line.text) && !ageLabel.test(line.text));
+    const title = rubricVersion >= 4 ? requiredTitlePoints(lines) : titlePoints(
+      lines.find((line) => line !== name?.line && line !== age?.line &&
+        !nameLabel.test(line.text) && !ageLabel.test(line.text)),
+    );
     const image = [...imageIds].some((id) => downloadedImages.has(id));
-    const titleStart = title?.text.search(/\S/) ?? 0;
     return {
       document: 1 + Number(insideAnimal),
       content: Number(Boolean(name)) + Number(Boolean(age)),
       image: image ? 2 : 0,
-      bold: Number(styled(title, titleStart, title?.text.trimEnd().length ?? 0, "strong")),
-      center: Number(Boolean(title?.centered)),
+      ...title,
       underline: age && styled(age.line, age.start, age.end, "u") ? 2 : 0,
       italic: name && styled(name.line, name.start, name.end, "em") ? 1 : 0,
     };
   }
 
   function bestPhoto(photos, folders, rubricVersion) {
-    const acceptDirectSave = rubricVersion === 3;
+    const acceptDirectSave = rubricVersion >= 3;
     let best = { downloads: 0, rename: 0, move: 0 };
     let bestTotal = 0;
     for (const file of photos) {
@@ -175,11 +196,11 @@
     return { points, folders, photoIds, documents, inDownloads };
   }
 
-  function bestDocument({ folders, photoIds, documents }) {
+  function bestDocument({ folders, photoIds, documents }, rubricVersion) {
     let best = { file: null, points: {} };
     let bestTotal = 0;
     for (const file of documents) {
-      const points = documentPoints(file, folders, photoIds);
+      const points = documentPoints(file, folders, photoIds, rubricVersion);
       const total = Object.values(points).reduce((sum, value) => sum + value, 0);
       if (total <= bestTotal) continue;
       best = { file, points };
@@ -194,10 +215,10 @@
     let points;
     if (hasDraft) {
       const saved = desktop.documents.find((file) => file.id === draft.fileId);
-      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds);
+      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds, version);
       if (!saved || draft.dirty) points.document = 0;
     } else {
-      points = bestDocument(desktop).points;
+      points = bestDocument(desktop, version).points;
     }
     const checks = {
       search: desktop.points.browser === 1 && desktop.points.search === 2,
@@ -218,13 +239,13 @@
 
   function score(evidence, rubricVersion = version) {
     const desktop = inspectEvidence(evidence, rubricVersion);
-    const best = bestDocument(desktop);
+    const best = bestDocument(desktop, rubricVersion);
     const points = { ...desktop.points, ...best.points };
     if (rubricVersion === 1) {
       points.download *= 2;
       points.downloads = desktop.inDownloads ? 2 : 0;
     }
-    const criteria = [...browserCriteria, ...photoCriteria[rubricVersion], ...documentCriteria];
+    const criteria = [...browserCriteria, ...photoCriteria[Math.min(rubricVersion, 3)], ...documentCriteria];
     const marked = criteria.map(([id, label, max]) => ({ id, label, max, points: points[id] ?? 0 }));
     return {
       total: marked.reduce((sum, item) => sum + item.points, 0),
@@ -234,7 +255,7 @@
   }
 
   const rubric = {
-    version, score, progress, imageResults, animalTerms,
+    version, requiredTitle, score, progress, imageResults, animalTerms,
     checklistProgress: (evidence, draft) => progress(evidence, draft).checks,
   };
   if (typeof module === "object" && module.exports) module.exports = rubric;

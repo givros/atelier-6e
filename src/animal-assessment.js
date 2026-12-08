@@ -21,7 +21,7 @@
     ["folder", "Crée un dossier <b>Animal</b>."],
     ["rename", "Donne à la photo le nom <b>« Labrador »</b>."],
     ["move", "Place la photo dans <b>Animal</b>."],
-    ["title", "Écris un titre <b>centré et en gras</b>."],
+    ["title", `Écris le titre <b>«&nbsp;${rubric.requiredTitle}&nbsp;»</b>, <b>centré et en gras</b>.`],
     ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
     ["italic", "Mets le prénom en <b>italique</b>."],
     ["underline", "<b>Souligne le nombre</b> qui indique l’âge."],

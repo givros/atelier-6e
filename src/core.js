@@ -1379,6 +1379,24 @@
     return { id: file.id, name: file.name, location: folderName(file.parentId), src: photoUrl(file.sourceId), alt: gallery[file.sourceId].description };
   }
 
+  function writerImageFolder(folderId = rootId) {
+    const id = availableFolder(folderId) ? folderId : rootId;
+    const entries = contents(id);
+    const breadcrumbs = [];
+    for (let location = id; location; location = byId(location)?.parentId) {
+      breadcrumbs.unshift({ id: location, name: folderName(location) });
+    }
+    return {
+      id,
+      breadcrumbs,
+      locations: [rootId, downloadsId].filter(availableFolder).map((location) => ({
+        id: location, name: folderName(location),
+      })),
+      folders: entries.filter(({ kind }) => kind === "folder").map(({ id, name }) => ({ id, name })),
+      images: entries.map(writerImage).filter(Boolean),
+    };
+  }
+
   function renderWriter(body) {
     writerView = window.DeclicWriter.render(body, {
       draft: writerDraft(),
@@ -1391,6 +1409,7 @@
       save: saveWriter,
       newDocument: () => changeWriterFile(null),
       imageChoices: () => files.filter((file) => file.kind === "image" && !isTrashed(file)).map(writerImage).filter(Boolean),
+      imageFolder: writerImageFolder,
       resolveEmbedded: (id) => writerImage(byId(id)),
       icon,
     });

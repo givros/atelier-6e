@@ -512,7 +512,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 @media (min-width: 851px) and (max-height: 820px) {
   html[data-mode="animal"] .missions-header-row { margin-bottom: 0; }
   .animal-task-body { padding-block: 10px; }
-  .animal-checklist label { gap: .45rem; padding-inline: 0; line-height: 1.32; }
+  .animal-checklist label { gap: .45rem; padding: .16rem 0; line-height: 1.32; }
 }
 .animal-checklist input {
   appearance: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin: .12rem 0 0;
@@ -616,20 +616,54 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 .animal-photo-preview img { width: 100%; height: 100%; object-fit: contain; }
 </style>
   <style>
-.writer-toolbar,
+.writer-toolbar { gap: 5px 11px; }
+
 .writer-toolbar-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.writer-toolbar .app-button {
+  min-height: 30px;
+  padding: 4px 7px;
+  gap: 4px;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.writer-toolbar .app-button svg { width: 14px; height: 14px; }
+
+.writer-toolbar label {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
+  min-width: 0;
+  font-size: .82rem;
+  white-space: nowrap;
 }
 
-.writer-toolbar-group + .writer-toolbar-group {
-  padding-inline-start: 5px;
-  border-inline-start: 1px solid #d5deeb;
+.writer-toolbar select {
+  min-height: 30px;
+  min-width: 0;
+  max-width: 152px;
+  padding: 3px 5px;
+  border: 1px solid #c6d1e4;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
 }
 
-.writer-format[aria-pressed="true"] {
+.writer-toolbar button:focus-visible, .writer-toolbar select:focus-visible {
+  outline: 2px solid #4f69c4;
+  outline-offset: -2px;
+}
+
+.writer-format[aria-pressed="true"], .writer-align[aria-pressed="true"] {
   background: #dce8ff;
   border-color: #9ab0e7;
   color: #172f75;
@@ -687,7 +721,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 .writer-status { flex: 0 0 auto; }
 
 .writer-image-dialog {
-  width: min(440px, calc(100% - 32px));
+  width: min(580px, calc(100% - 32px));
   max-height: min(520px, calc(100% - 32px));
   padding: 17px;
   border: 1px solid #b5c5e1;
@@ -699,26 +733,70 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 
 .writer-image-dialog::backdrop { background: #12214755; }
 .writer-image-dialog h3 { margin: 0 0 12px; font-size: 1.06rem; }
-.writer-image-list { display: grid; gap: 6px; max-height: 330px; overflow: auto; padding: 3px; }
-.writer-image-list p { margin: 0; line-height: 1.4; }
+.writer-image-explorer {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  border: 1px solid #c6d1e4;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.writer-image-places {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 8px;
+  border-right: 1px solid #d5deeb;
+  background: #f3f6fb;
+}
+.writer-image-contents { min-width: 0; }
+.writer-image-path,
+.writer-image-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.writer-image-path { min-height: 40px; padding: 4px 8px; border-bottom: 1px solid #d5deeb; }
+.writer-image-up { min-height: 30px; padding: 4px 6px; }
+.writer-image-list {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 168px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 6px 8px;
+}
+.writer-image-list p { margin: 4px 5px; font-size: .88rem; line-height: 1.4; }
+.writer-image-location,
+.writer-image-folder,
+.writer-image-crumb,
 .writer-image-choice {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 5px 8px;
-  border: 1px solid #d9e2f1;
-  border-radius: 7px;
-  background: #f9fbff;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .88rem;
   text-align: left;
 }
-
-.writer-image-choice:hover { background: #ebf2ff; border-color: #b6c8ed; }
-.writer-image-choice img { width: 58px; height: 45px; flex-shrink: 0; border-radius: 4px; object-fit: cover; }
+.writer-image-crumb { min-height: 27px; padding-inline: 5px; }
+.writer-image-crumb + .writer-image-crumb::before { content: "›"; color: #536886; }
+.writer-image-crumb[aria-current] { font-weight: 700; }
+.writer-image-choice { min-height: 48px; }
+.writer-image-choice img { width: 46px; height: 36px; flex-shrink: 0; border-radius: 3px; object-fit: cover; }
 .writer-image-choice span { min-width: 0; overflow-wrap: anywhere; }
-.writer-image-choice strong, .writer-image-choice small { display: block; }
-.writer-image-choice small { margin-top: 3px; font-size: .79rem; }
-.writer-image-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.writer-image-explorer button:hover { background: #eef4ff; }
+.writer-image-location[aria-current],
+.writer-image-choice[aria-pressed="true"] { background: #e3edff; border-color: #b4c8ed; }
+.writer-image-explorer button:focus-visible,
+.writer-image-list:focus-visible { outline: 2px solid #4f69c4; outline-offset: -2px; }
+.writer-image-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -899,6 +977,8 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     reset: '<path d="M4 10a8 8 0 1 1 1 7m-1-7V5m0 5h5"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
+    undo: '<path d="M5 10h10a4 4 0 1 1 0 8h-2M9 6l-4 4 4 4"/>',
+    redo: '<path d="M19 10H9a4 4 0 1 0 0 8h2m4-12 4 4-4 4"/>',
     up: '<path d="m5 12 7-7 7 7m-7-7v14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -1487,30 +1567,61 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   const blockTags = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "LI"]);
   const discardedTags = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE"]);
   const markTags = { bold: "strong", italic: "em", underline: "u" };
-  const shortcuts = { b: "bold", i: "italic", u: "underline" };
+  const shortcuts = { b: "bold", i: "italic", u: "underline", e: "center" };
+  const alignments = { left: "justifyLeft", center: "justifyCenter", right: "justifyRight", justify: "justifyFull" };
+  const typefaces = ["Arial", "Verdana", "Georgia", "Times New Roman", "Courier New"];
+  const sizes = [
+    ["8", "10px", "x-small"], ["10", "13px", "small"], ["12", "16px", "medium"],
+    ["14", "18px", "large"], ["18", "24px", "x-large"], ["24", "32px", "xx-large"], ["36", "48px", "xxx-large"],
+  ];
+
+  function alignmentValue(value) {
+    const align = value?.toLowerCase().replace(/^-(?:webkit|moz)-/, "");
+    return Object.hasOwn(alignments, align) ? align : "";
+  }
+
+  function fontValue(value) {
+    const family = value?.replace(/["']/g, "").trim().toLowerCase();
+    return typefaces.find((option) => option.toLowerCase() === family) || "";
+  }
+
+  function sizeValue(value) {
+    const size = value?.trim().toLowerCase().replace(/^-webkit-/, "");
+    const index = sizes.findIndex(([pt, px, keyword], position) =>
+      size === String(position + 1) || size === `${pt}pt` || size === px || size === keyword);
+    return index < 0 ? "" : String(index + 1);
+  }
 
   function normalizeDocument(source, resolveImage, includeImageSources) {
     const doc = source.ownerDocument;
     const documentBody = doc.createElement("div");
     let paragraph = null;
 
-    function currentParagraph(center) {
+    function currentParagraph(align) {
       if (!paragraph) {
         paragraph = documentBody.appendChild(doc.createElement("p"));
-        if (center) paragraph.style.textAlign = "center";
+        if (align && align !== "left") paragraph.style.textAlign = align;
       }
       return paragraph;
     }
 
     function addText(text, context) {
       if (!text) return;
-      let target = currentParagraph(context.center);
+      let target = currentParagraph(context.align);
       for (const [mark, tag] of Object.entries(markTags)) {
         if (!context[mark]) continue;
         const last = target.lastElementChild;
         target = last && last === target.lastChild && last.localName === tag
           ? last
           : target.appendChild(doc.createElement(tag));
+      }
+      if (context.family || context.size) {
+        const span = doc.createElement("span");
+        if (context.family) span.style.fontFamily = context.family;
+        if (context.size) span.style.fontSize = `${sizes[Number(context.size) - 1][0]}pt`;
+        const previous = target.lastChild;
+        target = previous?.localName === "span" && previous.style.cssText === span.style.cssText
+          ? previous : target.appendChild(span);
       }
       target.append(doc.createTextNode(text));
     }
@@ -1524,7 +1635,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       const { tagName } = node;
       const style = node.style || {};
       if (tagName === "BR") {
-        currentParagraph(context.center).append(doc.createElement("br"));
+        currentParagraph(context.align).append(doc.createElement("br"));
         return;
       }
       if (tagName === "IMG") {
@@ -1535,15 +1646,17 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
         image.dataset.imageId = id;
         image.alt = asset.alt || node.alt || "Image insérée";
         if (includeImageSources) image.src = asset.src;
-        currentParagraph(context.center).append(image);
+        currentParagraph(context.align).append(image);
         return;
       }
 
       const isParagraph = blockTags.has(tagName);
-      const alignment = isParagraph ? style.textAlign || node.getAttribute("align") : null;
+      const alignment = isParagraph ? alignmentValue(style.textAlign || node.getAttribute("align")) : "";
       const weight = style.fontWeight;
       const formatting = {
-        center: alignment ? alignment.toLowerCase() === "center" : context.center,
+        align: alignment || context.align,
+        family: fontValue(style.fontFamily || node.getAttribute("face")) || context.family,
+        size: sizeValue(style.fontSize || node.getAttribute("size")) || context.size,
         bold: weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600
           : context.bold || tagName === "B" || tagName === "STRONG",
         italic: style.fontStyle ? /^(italic|oblique)/.test(style.fontStyle)
@@ -1556,7 +1669,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       for (const child of node.childNodes) walk(child, formatting);
       if (!isParagraph) return;
       if (documentBody.childElementCount === paragraphCount) {
-        currentParagraph(formatting.center).append(doc.createElement("br"));
+        currentParagraph(formatting.align).append(doc.createElement("br"));
       }
       paragraph = null;
     }
@@ -1580,6 +1693,9 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const formatButton = (command, label, tooltip) => `
       <button type="button" class="app-button writer-format" data-writer-command="${command}"
         aria-pressed="false" title="${tooltip || label}">${label}</button>`;
+    const alignButton = (command, label, tooltip) => `
+      <button type="button" class="app-button writer-format writer-align" data-writer-command="${command}"
+        aria-pressed="false" title="${tooltip}">${label}</button>`;
     body.innerHTML = `
       <div class="app-toolbar writer-toolbar">
         <div class="writer-toolbar-group" role="group" aria-label="Fichier">
@@ -1587,13 +1703,30 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
           ${fileButton("save", "Enregistrer", "save", true)}
           ${fileButton("save-as", "Enregistrer sous", "file")}
         </div>
-        <div class="writer-toolbar-group" role="group" aria-label="Mise en forme">
+        <div class="writer-toolbar-group" role="group" aria-label="Historique">
+          ${fileButton("undo", "Annuler", "undo")}
+          ${fileButton("redo", "Rétablir", "redo")}
+        </div>
+        <div class="writer-toolbar-group" role="group" aria-label="Caractères">
+          <label>Police <select data-writer-option="fontName">
+            ${typefaces.map((name) => `<option>${name}</option>`).join("")}
+          </select></label>
+          <label>Taille <select data-writer-option="fontSize">
+            ${sizes.map(([pt], index) => `<option value="${index + 1}"${index === 2 ? " selected" : ""}>${pt} pt</option>`).join("")}
+          </select></label>
           ${formatButton("bold", "Gras", "Gras (Ctrl ou ⌘ + B)")}
           ${formatButton("italic", "Italique", "Italique (Ctrl ou ⌘ + I)")}
           ${formatButton("underline", "Souligner", "Souligner (Ctrl ou ⌘ + U)")}
-          ${formatButton("center", "Centrer")}
         </div>
-        ${fileButton("image", "Insérer une image", "image")}
+        <div class="writer-toolbar-group" role="group" aria-label="Alignement">
+          ${alignButton("left", "Gauche", "Aligner à gauche")}
+          ${alignButton("center", "Centrer", "Centrer le paragraphe (Ctrl ou ⌘ + E)")}
+          ${alignButton("right", "Droite", "Aligner à droite")}
+          ${alignButton("justify", "Justifier", "Justifier le paragraphe")}
+        </div>
+        <div class="writer-toolbar-group" role="group" aria-label="Insertion">
+          ${fileButton("image", "Insérer une image", "image")}
+        </div>
       </div>
       <div class="writer-layout">
         <div class="writer-scroll">
@@ -1608,6 +1741,8 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const page = body.querySelector(".writer-page");
     const status = body.querySelector(".writer-status");
     const controls = Array.from(toolbar.querySelectorAll(".writer-format"));
+    const fontControl = toolbar.querySelector('[data-writer-option="fontName"]');
+    const sizeControl = toolbar.querySelector('[data-writer-option="fontSize"]');
     let storedRange = null;
     let draft = api.draft;
     const initial = doc.createElement("template");
@@ -1652,11 +1787,19 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     }
 
     function updateFormatButtons() {
-      if (!selectionRange() || typeof doc.queryCommandState !== "function") return;
+      const range = selectionRange();
+      if (!range) return;
+      const anchor = range.startContainer;
+      const element = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+      const caretAlign = alignmentValue(doc.defaultView.getComputedStyle(element).textAlign) || "left";
       for (const button of controls) {
-        const command = button.dataset.writerCommand === "center" ? "justifyCenter" : button.dataset.writerCommand;
-        button.setAttribute("aria-pressed", String(doc.queryCommandState(command)));
+        const action = button.dataset.writerCommand;
+        const alignment = alignments[action];
+        const active = alignment && range.collapsed ? caretAlign === action : doc.queryCommandState?.(alignment || action);
+        button.setAttribute("aria-pressed", String(Boolean(active)));
       }
+      fontControl.value = fontValue(doc.queryCommandValue?.("fontName")) || "Arial";
+      sizeControl.value = sizeValue(doc.queryCommandValue?.("fontSize")) || "3";
     }
 
     function commit() {
@@ -1666,14 +1809,17 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       updateFormatButtons();
     }
 
-    function applyFormat(command) {
-      restoreSelection();
-      if (typeof doc.execCommand !== "function") return;
-      const operation = command === "center"
-        ? (doc.queryCommandState("justifyCenter") ? "justifyLeft" : "justifyCenter")
-        : command;
-      doc.execCommand("styleWithCSS", false, false);
-      doc.execCommand(operation, false);
+    function applyFormat(command, value = null) {
+      if (doc.activeElement === page) rememberSelection();
+      const range = restoreSelection();
+      doc.execCommand?.("styleWithCSS", false, false);
+      const alignment = alignments[command];
+      const applied = doc.execCommand?.(alignment || command, false, value);
+      if (alignment && !applied) {
+        for (const block of page.children) {
+          if (blockTags.has(block.tagName) && range.intersectsNode(block)) block.style.textAlign = command;
+        }
+      }
       commit();
     }
 
@@ -1726,57 +1872,106 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       dialog.setAttribute("aria-labelledby", "writer-image-title");
       dialog.innerHTML = `
         <h3 id="writer-image-title">Insérer une image</h3>
-        <div class="writer-image-list"></div>
+        <div class="writer-image-explorer">
+          <nav class="writer-image-places" aria-label="Emplacements"></nav>
+          <div class="writer-image-contents">
+            <div class="writer-image-path">
+              <button type="button" class="app-button writer-image-up" aria-label="Dossier parent" title="Dossier parent">${icon("up")}</button>
+              <nav class="writer-image-breadcrumb" aria-label="Chemin du dossier"></nav>
+            </div>
+            <div class="writer-image-list" role="group" aria-label="Contenu du dossier" tabindex="-1"></div>
+          </div>
+        </div>
         <div class="writer-image-actions">
           <button type="button" class="app-button writer-image-cancel">Annuler</button>
+          <button type="button" class="app-button is-primary writer-image-insert" disabled>Insérer</button>
         </div>`;
+      const places = dialog.querySelector(".writer-image-places");
+      const breadcrumb = dialog.querySelector(".writer-image-breadcrumb");
+      const up = dialog.querySelector(".writer-image-up");
       const list = dialog.querySelector(".writer-image-list");
       const cancel = dialog.querySelector(".writer-image-cancel");
-      const choices = api.imageChoices();
+      const insert = dialog.querySelector(".writer-image-insert");
+      let selected = null;
+      let parentId = null;
 
-      function dismiss() {
+      function insertSelection() {
+        if (!selected) return;
         dialog.remove();
+        insertImage(selected);
       }
 
-      for (const choice of choices) {
+      function folderButton(entry, kind, current) {
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.className = `writer-image-${kind}`;
+        if (kind === "location") button.dataset.writerLocationId = entry.id;
+        if (kind === "folder") button.dataset.writerFolderId = entry.id;
+        if (current) button.setAttribute("aria-current", "location");
+        if (kind !== "crumb") button.innerHTML = icon("folder");
+        button.append(entry.name);
+        button.addEventListener("click", () => navigate(entry.id, true));
+        return button;
+      }
+
+      function imageButton(choice) {
         const button = doc.createElement("button");
         button.type = "button";
         button.className = "writer-image-choice";
         button.dataset.writerImageId = choice.id;
+        button.setAttribute("aria-pressed", "false");
         const thumbnail = doc.createElement("img");
         thumbnail.src = choice.src;
         thumbnail.alt = "";
-        const label = doc.createElement("span");
-        const name = doc.createElement("strong");
+        const name = doc.createElement("span");
         name.textContent = choice.name;
-        const location = doc.createElement("small");
-        location.textContent = choice.location;
-        label.append(name, location);
-        button.append(thumbnail, label);
-        button.addEventListener("click", () => {
-          dismiss();
-          insertImage(choice);
+        button.append(thumbnail, name);
+        button.addEventListener("click", (event) => {
+          const confirmChoice = event.detail === 0 || (event.detail === 2 && selected === choice);
+          list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+          button.setAttribute("aria-pressed", "true");
+          selected = choice;
+          insert.disabled = false;
+          if (confirmChoice) insertSelection();
         });
-        list.append(button);
+        return button;
       }
-      if (!choices.length) {
-        const empty = doc.createElement("p");
-        empty.textContent = "Enregistre une photo dans tes fichiers, puis reviens ici pour l’insérer.";
-        list.append(empty);
+
+      function navigate(folderId, focusContents = false) {
+        const folder = api.imageFolder(folderId);
+        selected = null;
+        insert.disabled = true;
+        parentId = folder.breadcrumbs.at(-2)?.id || null;
+        up.disabled = !parentId;
+        places.replaceChildren(...folder.locations.map((entry) => folderButton(entry, "location", entry.id === folder.id)));
+        breadcrumb.replaceChildren(...folder.breadcrumbs.map((entry) => folderButton(entry, "crumb", entry.id === folder.id)));
+        list.setAttribute("aria-label", `Contenu du dossier ${folder.breadcrumbs.at(-1).name}`);
+        list.replaceChildren(...folder.folders.map((entry) => folderButton(entry, "folder")), ...folder.images.map(imageButton));
+        if (!folder.images.length) {
+          const empty = doc.createElement("p");
+          empty.textContent = "Aucune image dans ce dossier.";
+          list.append(empty);
+        }
+        if (focusContents) list.focus({ preventScroll: true });
       }
+
       function cancelPicker() {
-        dismiss();
+        dialog.remove();
         toolbar.querySelector('[data-writer-command="image"]').focus({ preventScroll: true });
       }
+
+      up.addEventListener("click", () => { if (parentId) navigate(parentId, true); });
+      insert.addEventListener("click", insertSelection);
       cancel.addEventListener("click", cancelPicker);
       dialog.addEventListener("cancel", (event) => {
         event.preventDefault();
         cancelPicker();
       });
+      navigate();
       body.append(dialog);
       if (typeof dialog.showModal === "function") dialog.showModal();
       else dialog.setAttribute("open", "");
-      (list.querySelector("button") || cancel).focus();
+      places.querySelector("button").focus();
     }
 
     function save(saveAs) {
@@ -1785,9 +1980,14 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     }
 
     toolbar.addEventListener("mousedown", (event) => {
-      if (!event.target.closest("[data-writer-command]")) return;
+      const button = event.target.closest("[data-writer-command]");
+      if (!button && !event.target.closest("select")) return;
       rememberSelection();
-      event.preventDefault();
+      if (button) event.preventDefault();
+    });
+    toolbar.addEventListener("change", (event) => {
+      const option = event.target.dataset.writerOption;
+      if (option) applyFormat(option, event.target.value);
     });
     toolbar.addEventListener("click", (event) => {
       const command = event.target.closest("[data-writer-command]")?.dataset.writerCommand;
@@ -1795,7 +1995,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       if (command === "save") save(false);
       if (command === "save-as") save(true);
       if (command === "image") openImagePicker();
-      if (command === "bold" || command === "italic" || command === "underline" || command === "center") {
+      if (Object.hasOwn(markTags, command) || Object.hasOwn(alignments, command) || command === "undo" || command === "redo") {
         applyFormat(command);
       }
     });
@@ -1812,7 +2012,12 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
         applyFormat(shortcuts[key]);
       }
     };
-    page.addEventListener("focus", () => doc.execCommand?.("defaultParagraphSeparator", false, "p"));
+    page.addEventListener("focus", () => {
+      doc.execCommand?.("defaultParagraphSeparator", false, "p");
+      doc.defaultView.requestAnimationFrame(() => {
+        if (doc.activeElement === page) updateFormatButtons();
+      });
+    });
     page.addEventListener("input", commit);
     page.addEventListener("blur", rememberSelection);
     for (const eventName of ["pointerup", "keyup"]) {
@@ -3453,6 +3658,24 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return { id: file.id, name: file.name, location: folderName(file.parentId), src: photoUrl(file.sourceId), alt: gallery[file.sourceId].description };
   }
 
+  function writerImageFolder(folderId = rootId) {
+    const id = availableFolder(folderId) ? folderId : rootId;
+    const entries = contents(id);
+    const breadcrumbs = [];
+    for (let location = id; location; location = byId(location)?.parentId) {
+      breadcrumbs.unshift({ id: location, name: folderName(location) });
+    }
+    return {
+      id,
+      breadcrumbs,
+      locations: [rootId, downloadsId].filter(availableFolder).map((location) => ({
+        id: location, name: folderName(location),
+      })),
+      folders: entries.filter(({ kind }) => kind === "folder").map(({ id, name }) => ({ id, name })),
+      images: entries.map(writerImage).filter(Boolean),
+    };
+  }
+
   function renderWriter(body) {
     writerView = window.DeclicWriter.render(body, {
       draft: writerDraft(),
@@ -3465,6 +3688,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       save: saveWriter,
       newDocument: () => changeWriterFile(null),
       imageChoices: () => files.filter((file) => file.kind === "image" && !isTrashed(file)).map(writerImage).filter(Boolean),
+      imageFolder: writerImageFolder,
       resolveEmbedded: (id) => writerImage(byId(id)),
       icon,
     });
@@ -4687,7 +4911,8 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 (() => {
   "use strict";
 
-  const version = 3;
+  const version = 4;
+  const requiredTitle = "La fiche de mon chien";
   const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
@@ -4799,7 +5024,27 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return null;
   }
 
-  function documentPoints(file, folders, downloadedImages) {
+  function titlePoints(title) {
+    const start = title?.text.search(/\S/) ?? 0;
+    return {
+      bold: Number(styled(title, start, title?.text.trimEnd().length ?? 0, "strong")),
+      center: Number(Boolean(title?.centered)),
+    };
+  }
+
+  function requiredTitlePoints(lines) {
+    const expected = requiredTitle.toLowerCase();
+    let best = titlePoints();
+    for (const line of lines) {
+      if (line.text.trim().replace(/\s+/g, " ").toLowerCase() !== expected) continue;
+      const points = titlePoints(line);
+      if (points.bold + points.center > best.bold + best.center) best = points;
+      if (best.bold && best.center) break;
+    }
+    return best;
+  }
+
+  function documentPoints(file, folders, downloadedImages, rubricVersion) {
     const insideAnimal = folders.has(file.parentId);
     const { lines, imageIds } = readDocument(file.html);
     const nameLabel = /^\s*(?:pr[ée]nom|nom)\s*(?:[:=]|$)/iu;
@@ -4808,23 +5053,23 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const agePattern = /\b(?<!\d[.,])(\d{1,2}(?:[.,]\d{1,2})?)(?=\s*(?:ans?|ann[ée]es?|mois)\b)/iu;
     const name = field(lines, nameLabel, namePattern);
     const age = field(lines, ageLabel, agePattern);
-    const title = lines.find((line) => line !== name?.line && line !== age?.line &&
-      !nameLabel.test(line.text) && !ageLabel.test(line.text));
+    const title = rubricVersion >= 4 ? requiredTitlePoints(lines) : titlePoints(
+      lines.find((line) => line !== name?.line && line !== age?.line &&
+        !nameLabel.test(line.text) && !ageLabel.test(line.text)),
+    );
     const image = [...imageIds].some((id) => downloadedImages.has(id));
-    const titleStart = title?.text.search(/\S/) ?? 0;
     return {
       document: 1 + Number(insideAnimal),
       content: Number(Boolean(name)) + Number(Boolean(age)),
       image: image ? 2 : 0,
-      bold: Number(styled(title, titleStart, title?.text.trimEnd().length ?? 0, "strong")),
-      center: Number(Boolean(title?.centered)),
+      ...title,
       underline: age && styled(age.line, age.start, age.end, "u") ? 2 : 0,
       italic: name && styled(name.line, name.start, name.end, "em") ? 1 : 0,
     };
   }
 
   function bestPhoto(photos, folders, rubricVersion) {
-    const acceptDirectSave = rubricVersion === 3;
+    const acceptDirectSave = rubricVersion >= 3;
     let best = { downloads: 0, rename: 0, move: 0 };
     let bestTotal = 0;
     for (const file of photos) {
@@ -4861,11 +5106,11 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return { points, folders, photoIds, documents, inDownloads };
   }
 
-  function bestDocument({ folders, photoIds, documents }) {
+  function bestDocument({ folders, photoIds, documents }, rubricVersion) {
     let best = { file: null, points: {} };
     let bestTotal = 0;
     for (const file of documents) {
-      const points = documentPoints(file, folders, photoIds);
+      const points = documentPoints(file, folders, photoIds, rubricVersion);
       const total = Object.values(points).reduce((sum, value) => sum + value, 0);
       if (total <= bestTotal) continue;
       best = { file, points };
@@ -4880,10 +5125,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     let points;
     if (hasDraft) {
       const saved = desktop.documents.find((file) => file.id === draft.fileId);
-      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds);
+      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds, version);
       if (!saved || draft.dirty) points.document = 0;
     } else {
-      points = bestDocument(desktop).points;
+      points = bestDocument(desktop, version).points;
     }
     const checks = {
       search: desktop.points.browser === 1 && desktop.points.search === 2,
@@ -4904,13 +5149,13 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 
   function score(evidence, rubricVersion = version) {
     const desktop = inspectEvidence(evidence, rubricVersion);
-    const best = bestDocument(desktop);
+    const best = bestDocument(desktop, rubricVersion);
     const points = { ...desktop.points, ...best.points };
     if (rubricVersion === 1) {
       points.download *= 2;
       points.downloads = desktop.inDownloads ? 2 : 0;
     }
-    const criteria = [...browserCriteria, ...photoCriteria[rubricVersion], ...documentCriteria];
+    const criteria = [...browserCriteria, ...photoCriteria[Math.min(rubricVersion, 3)], ...documentCriteria];
     const marked = criteria.map(([id, label, max]) => ({ id, label, max, points: points[id] ?? 0 }));
     return {
       total: marked.reduce((sum, item) => sum + item.points, 0),
@@ -4920,7 +5165,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   }
 
   const rubric = {
-    version, score, progress, imageResults, animalTerms,
+    version, requiredTitle, score, progress, imageResults, animalTerms,
     checklistProgress: (evidence, draft) => progress(evidence, draft).checks,
   };
   if (typeof module === "object" && module.exports) module.exports = rubric;
@@ -4953,7 +5198,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     ["folder", "Crée un dossier <b>Animal</b>."],
     ["rename", "Donne à la photo le nom <b>« Labrador »</b>."],
     ["move", "Place la photo dans <b>Animal</b>."],
-    ["title", "Écris un titre <b>centré et en gras</b>."],
+    ["title", `Écris le titre <b>«&nbsp;${rubric.requiredTitle}&nbsp;»</b>, <b>centré et en gras</b>.`],
     ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
     ["italic", "Mets le prénom en <b>italique</b>."],
     ["underline", "<b>Souligne le nombre</b> qui indique l’âge."],

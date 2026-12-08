@@ -92,7 +92,7 @@ export function gradeSubmission(payload, score) {
     throw new RequestError(400, errorText);
   }
   const version = payload.rubricVersion ?? 1;
-  if (version !== 1 && version !== 2 && version !== 3) throw new RequestError(400, errorText);
+  if (![1, 2, 3, 4].includes(version)) throw new RequestError(400, errorText);
   const student = cleanStudent(payload.student);
   const evidence = cleanEvidence(payload.evidence);
   const { total, criteria, documentName } = score(evidence, version);

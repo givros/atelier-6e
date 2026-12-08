@@ -19,7 +19,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 @media (min-width: 851px) and (max-height: 820px) {
   html[data-mode="animal"] .missions-header-row { margin-bottom: 0; }
   .animal-task-body { padding-block: 10px; }
-  .animal-checklist label { gap: .45rem; padding-inline: 0; line-height: 1.32; }
+  .animal-checklist label { gap: .45rem; padding: .16rem 0; line-height: 1.32; }
 }
 .animal-checklist input {
   appearance: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin: .12rem 0 0;

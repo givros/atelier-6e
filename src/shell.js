@@ -62,6 +62,8 @@
     reset: '<path d="M4 10a8 8 0 1 1 1 7m-1-7V5m0 5h5"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
+    undo: '<path d="M5 10h10a4 4 0 1 1 0 8h-2M9 6l-4 4 4 4"/>',
+    redo: '<path d="M19 10H9a4 4 0 1 0 0 8h2m4-12 4 4-4 4"/>',
     up: '<path d="m5 12 7-7 7 7m-7-7v14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
