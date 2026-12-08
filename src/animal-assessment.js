@@ -15,19 +15,30 @@
     ? { "Content-Type": "application/json", apikey: hosted.apiKey }
     : { "Content-Type": "application/json" };
   const credentials = hosted ? "omit" : "same-origin";
-  const checks = [
-    ["search", "Ouvre le navigateur et recherche une image de chien."],
-    ["download", "Enregistre-la dans <b>Téléchargements</b> ou <b>Animal</b>."],
-    ["folder", "Crée un dossier <b>Animal</b>."],
-    ["rename", "Donne à la photo le nom <b>« Labrador »</b>."],
-    ["move", "Place la photo dans <b>Animal</b>."],
-    ["title", `Écris le titre <b>«&nbsp;${rubric.requiredTitle}&nbsp;»</b>, <b>centré et en gras</b>.`],
-    ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
-    ["italic", "Mets le prénom en <b>italique</b>."],
-    ["underline", "<b>Souligne le nombre</b> qui indique l’âge."],
-    ["image", "Insère la photo téléchargée."],
-    ["save", "Enregistre le document dans <b>Animal</b>."],
+  const parts = [
+    { id: "dog", pupil: "Élève 1", label: "Chien", page: 1, filename: "Labrador" },
+    { id: "cat", pupil: "Élève 2", label: "Chat", page: 2, filename: "Chat" },
   ];
+
+  function partChecks({ id, label, filename }) {
+    const first = id === "dog";
+    return [
+      [`${id}Search`, `Cherche une photo de <b>${label.toLowerCase()}</b> dans le navigateur.`],
+      [`${id}Download`, "Enregistre la photo avec un <b>clic droit</b>."],
+      ...(first ? [["folder", "Crée le dossier <b>Animal</b>."]] : []),
+      [`${id}File`, `Nomme la photo <b>«&nbsp;${filename}&nbsp;»</b> dans <b>Animal</b>.`],
+      [`${id}Title`, `Écris <b>«&nbsp;${rubric.requiredTitles[id]}&nbsp;»</b>, en gras et centré.`],
+      ...(!first ? [["catRed", "Mets seulement le mot <b>chat</b> en <b>rouge</b> dans le titre."]] : []),
+      [`${id}Name`, "Écris <b>Prénom</b>, puis ton choix en <b>italique</b>."],
+      [`${id}Age`, "À la ligne, écris <b>Âge</b>, le <b>nombre souligné</b> et son unité."],
+      [`${id}Image`, "Insère la photo téléchargée."],
+      [`${id}Table`, "Insère un tableau de <b>2 colonnes et 3 lignes</b>. À gauche, <b>Nourriture, Jouets, Couleur</b>. À droite, tes réponses."],
+      first
+        ? ["break", "Insère un <b>saut de page</b> après la fiche."]
+        : ["save", "Enregistrez votre document dans <b>Animal</b>."],
+    ];
+  }
+
   const workspaceChanges = new Set([
     "browser-search", "browser-download", "writer-change", "file-save", "file-rename", "file-move",
     "file-trash", "file-restore", "folder-create", "folder-rename",
@@ -37,7 +48,7 @@
   let feedbackBusy = false;
 
   function newCopy() {
-    return { activity: {}, pending: null, receipt: null, feedbackDraft: null, feedbackSent: false };
+    return { activePart: "dog", activity: {}, pending: null, receipt: null, feedbackDraft: null, feedbackSent: false };
   }
 
   function load() {
@@ -45,6 +56,7 @@
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && typeof saved.activity === "object" && saved.activity) {
         return {
+          activePart: saved.activePart === "cat" ? "cat" : "dog",
           activity: saved.activity,
           pending: saved.pending,
           receipt: saved.receipt,
@@ -72,23 +84,37 @@
 
   content.innerHTML = `
     <article class="animal-subject" aria-labelledby="animal-subject-title">
+      <div class="animal-task-head">
+        <h3 id="animal-subject-title">Deux fiches, un document</h3>
+        <div class="animal-part-tabs" role="tablist" aria-label="Fiches du binôme">
+          ${parts.map(({ id, pupil, label }) => `<button type="button" class="app-button" role="tab" id="animal-tab-${id}"
+            aria-controls="animal-part-${id}" aria-selected="false" tabindex="-1" data-animal-part="${id}">${pupil} · ${label}</button>`).join("")}
+        </div>
+        <p id="animal-checklist-help">Les cases se cochent seules.</p>
+      </div>
       <div class="animal-task-body">
-        <h3 id="animal-subject-title">Présente un chien</h3>
-        <p>Crée une fiche pour le club animalier. Choisis le prénom et l’âge du chien.</p>
-        <fieldset class="animal-checklist" aria-describedby="animal-checklist-help">
-          <legend>Liste de vérification</legend>
-          <p id="animal-checklist-help">Ordre libre. Les cases se cochent seules.</p>
-          <ul>${checks.map(([id, label]) => `<li><label><input type="checkbox" value="${id}" data-animal-check disabled><span>${label}</span></label></li>`).join("")}</ul>
-        </fieldset>
+        ${parts.map((part) => `<section class="animal-part" role="tabpanel" id="animal-part-${part.id}"
+          aria-labelledby="animal-tab-${part.id}" tabindex="0" hidden>
+          <p class="animal-part-page">${part.id === "dog" ? "Page 1 · Choisis le prénom et l’âge du chien."
+            : "Page 2 · Choisis le prénom et l’âge du chat."}</p>
+          <fieldset class="animal-checklist" aria-describedby="animal-checklist-help">
+            <legend class="visually-hidden">Liste de vérification · Page ${part.page}</legend>
+            <ul>${partChecks(part).map(([id, label]) => `<li><label><input type="checkbox" value="${id}" data-animal-check disabled><span>${label}</span></label></li>`).join("")}</ul>
+          </fieldset>
+        </section>`).join("")}
       </div>
       <div class="animal-actions">
-        <div id="animal-submission-state"></div>
+        <p class="animal-handoff" id="animal-handoff-help" hidden>Passe le clavier et la souris à l’élève 2.</p>
+        <div class="animal-action-row">
+          <button type="button" class="app-button" id="animal-handoff" aria-describedby="animal-handoff-help" hidden>Passer à l’élève 2</button>
+          <div id="animal-submission-state"></div>
+        </div>
         <p class="animal-submit-status" id="animal-submit-status" role="status"></p>
       </div>
     </article>
     <dialog class="site-dialog animal-hand-in" id="animal-hand-in" aria-labelledby="animal-hand-in-title">
       <form id="animal-identity">
-        <div class="dialog-title"><h2 id="animal-hand-in-title">Rendre ma fiche</h2></div>
+        <div class="dialog-title"><h2 id="animal-hand-in-title">Rendre votre document</h2></div>
         <p id="animal-save-notice" hidden>Ton document a des modifications à enregistrer. Seule la version enregistrée sera corrigée.</p>
         <label>Prénom de l’élève<input name="firstName" required maxlength="60" autocomplete="given-name"></label>
         <label>Nom de l’élève<input name="lastName" required maxlength="60" autocomplete="family-name"></label>
@@ -135,6 +161,12 @@
   const status = content.querySelector("#animal-submit-status");
   const checklistStatus = document.getElementById("mission-status");
   const boxes = Array.from(content.querySelectorAll("[data-animal-check]"));
+  const taskBody = content.querySelector(".animal-task-body");
+  const partTabs = content.querySelector(".animal-part-tabs");
+  const tabs = Array.from(partTabs.querySelectorAll("[data-animal-part]"));
+  const handoff = content.querySelector("#animal-handoff");
+  const handoffHelp = content.querySelector("#animal-handoff-help");
+  const pageBreak = content.querySelector('[data-animal-check][value="break"]');
   const feedbackDialog = content.querySelector("#animal-feedback");
   const feedbackForm = content.querySelector("#animal-feedback-form");
   const feedbackFields = feedbackForm.querySelector(".animal-feedback-fields");
@@ -195,9 +227,56 @@
     scoreBadge.setAttribute("aria-label", `${label}, ${total} sur 20`);
   }
 
+  function announceChecklist() {
+    const active = content.querySelector(`#animal-part-${state.activePart}`);
+    const items = active.querySelectorAll("[data-animal-check]");
+    const count = active.querySelectorAll("[data-animal-check]:checked").length;
+    const pupil = parts.find(({ id }) => id === state.activePart).pupil;
+    checklistStatus.textContent = `${pupil} · ${count} étapes validées sur ${items.length}.`;
+  }
+
+  function updateHandoff() {
+    handoff.hidden = handoffHelp.hidden = state.activePart !== "dog" || Boolean(state.pending || state.receipt) || !pageBreak.checked;
+  }
+
+  function selectPart(part, focus = false) {
+    state.activePart = part;
+    for (const tab of tabs) {
+      const active = tab.dataset.animalPart === part;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+      if (active && focus) tab.focus({ preventScroll: true });
+    }
+    taskBody.scrollTop = 0;
+    updateHandoff();
+    if (focus) announceChecklist();
+  }
+
+  function changePart(part) {
+    if (state.activePart === part) return;
+    selectPart(part, true);
+    persist();
+  }
+
+  partTabs.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-animal-part]");
+    if (tab) changePart(tab.dataset.animalPart);
+  });
+  partTabs.addEventListener("keydown", (event) => {
+    const { key } = event;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+    event.preventDefault();
+    if (key === "Home") changePart("dog");
+    else if (key === "End") changePart("cat");
+    else changePart(state.activePart === "dog" ? "cat" : "dog");
+  });
+  handoff.addEventListener("click", () => changePart("cat"));
+
   function refreshChecklist() {
     if (state.receipt) {
       showScore(state.receipt.result.total, true);
+      updateHandoff();
       return;
     }
     const evidence = state.pending?.evidence ?? { files: workspace.inspectFiles(), activity: state.activity };
@@ -206,15 +285,14 @@
     const pendingVersion = state.pending ? state.pending.rubricVersion ?? 1 : rubric.version;
     showScore(pendingVersion === rubric.version ? total : rubric.score(evidence, pendingVersion).total);
     let updated = false;
-    let count = 0;
     for (const box of boxes) {
-      const checked = checks[box.value];
-      count += Number(checked);
+      const checked = checks[box.value] === true;
       if (box.checked === checked) continue;
       box.checked = checked;
-      updated = true;
+      if (!box.closest(".animal-part").hidden) updated = true;
     }
-    if (updated) checklistStatus.textContent = `${count} étapes validées sur ${boxes.length}.`;
+    updateHandoff();
+    if (updated) announceChecklist();
   }
 
   function renderSubmission() {
@@ -229,7 +307,7 @@
       submissionState.innerHTML = '<button type="button" id="animal-retry" class="app-button is-primary">Réessayer l’envoi</button>';
       submissionState.firstElementChild.disabled = busy;
     } else {
-      submissionState.innerHTML = '<button type="button" id="animal-submit" class="app-button is-primary">Rendre mon travail</button>';
+      submissionState.innerHTML = '<button type="button" id="animal-submit" class="app-button is-primary">Rendre le travail</button>';
     }
     refreshChecklist();
   }
@@ -345,6 +423,7 @@
     if (event.target.closest("#animal-next-copy") && state.receipt) {
       workspace.reset();
       state = newCopy();
+      selectPart(state.activePart);
       form.reset();
       persist();
       renderSubmission();
@@ -357,12 +436,20 @@
       state.activity.browser = true;
       persist();
       refreshChecklist();
-    } else if (detail.type === "browser-search" && rubric.animalTerms(detail.query).includes("dog")) {
-      state.activity.search = detail.query;
-      persist();
+    } else if (detail.type === "browser-search") {
+      const found = rubric.animalTerms(detail.query).filter((animal) => animal === "dog" || animal === "cat");
+      if (found.length) {
+        state.activity.searches = {
+          ...state.activity.searches,
+          ...Object.fromEntries(found.map((animal) => [animal, detail.query])),
+        };
+        if (found.includes("dog")) state.activity.search = detail.query;
+        persist();
+      }
     }
     if (workspaceChanges.has(detail.type)) refreshChecklist();
   });
+  selectPart(state.activePart);
   renderSubmission();
   if (state.pending) status.textContent = "Une copie est en attente d’envoi.";
 })();

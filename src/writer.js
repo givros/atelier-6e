@@ -11,6 +11,15 @@
     ["8", "10px", "x-small"], ["10", "13px", "small"], ["12", "16px", "medium"],
     ["14", "18px", "large"], ["18", "24px", "x-large"], ["24", "32px", "xx-large"], ["36", "48px", "xxx-large"],
   ];
+  const textColors = [
+    ["Noir", "#000000", "black", "rgb(0,0,0)"],
+    ["Rouge", "#ff0000", "red", "rgb(255,0,0)"],
+    ["Bleu", "#0000ff", "blue", "rgb(0,0,255)"],
+    ["Vert", "#008000", "green", "rgb(0,128,0)"],
+    ["Violet", "#800080", "purple", "rgb(128,0,128)"],
+  ];
+  const maxTableColumns = 8;
+  const maxTableRows = 12;
 
   function alignmentValue(value) {
     const align = value?.toLowerCase().replace(/^-(?:webkit|moz)-/, "");
@@ -29,89 +38,127 @@
     return index < 0 ? "" : String(index + 1);
   }
 
+  function colorValue(value) {
+    const color = value?.toLowerCase().replace(/\s+/g, "");
+    return textColors.find(([, hex, name, rgb]) => color === hex || color === name || color === rgb)?.[1] || "";
+  }
+
+  function pageBreakMarker(doc) {
+    const marker = doc.createElement("hr");
+    marker.dataset.pageBreak = "true";
+    return marker;
+  }
+
   function normalizeDocument(source, resolveImage, includeImageSources) {
     const doc = source.ownerDocument;
     const documentBody = doc.createElement("div");
-    let paragraph = null;
 
-    function currentParagraph(align) {
-      if (!paragraph) {
-        paragraph = documentBody.appendChild(doc.createElement("p"));
-        if (align && align !== "left") paragraph.style.textAlign = align;
+    function normalizeInto(input, output, formatting) {
+      let paragraph = null;
+
+      function currentParagraph(align) {
+        if (!paragraph) {
+          paragraph = output.appendChild(doc.createElement("p"));
+          if (align && align !== "left") paragraph.style.textAlign = align;
+        }
+        return paragraph;
       }
-      return paragraph;
+
+      function addText(text, context) {
+        if (!text) return;
+        let target = currentParagraph(context.align);
+        for (const [mark, tag] of Object.entries(markTags)) {
+          if (!context[mark]) continue;
+          const last = target.lastElementChild;
+          target = last && last === target.lastChild && last.localName === tag
+            ? last
+            : target.appendChild(doc.createElement(tag));
+        }
+        if (context.family || context.size || context.color) {
+          const span = doc.createElement("span");
+          if (context.family) span.style.fontFamily = context.family;
+          if (context.size) span.style.fontSize = `${sizes[Number(context.size) - 1][0]}pt`;
+          if (context.color) span.style.color = context.color;
+          const previous = target.lastChild;
+          target = previous?.localName === "span" && previous.style.cssText === span.style.cssText
+            ? previous : target.appendChild(span);
+        }
+        target.append(doc.createTextNode(text));
+      }
+
+      function walk(node, context) {
+        if (node.nodeType === 3) {
+          addText(node.data, context);
+          return;
+        }
+        if (node.nodeType !== 1 || discardedTags.has(node.tagName)) return;
+        const { tagName } = node;
+        const style = node.style || {};
+        if (tagName === "HR") {
+          if (node.dataset.pageBreak === "true") output.append(pageBreakMarker(doc));
+          paragraph = null;
+          return;
+        }
+        if (tagName === "TABLE") {
+          const table = output.appendChild(doc.createElement("table"));
+          const body = table.createTBody();
+          for (const row of node.rows) {
+            const nextRow = body.insertRow();
+            for (const cell of row.cells) {
+              const nextCell = nextRow.insertCell();
+              const align = alignmentValue(cell.style.textAlign || cell.getAttribute("align")) || context.align;
+              normalizeInto(cell, nextCell, { ...context, align });
+              if (!nextCell.hasChildNodes()) nextCell.append(doc.createElement("br"));
+            }
+          }
+          paragraph = null;
+          return;
+        }
+        if (tagName === "BR") {
+          currentParagraph(context.align).append(doc.createElement("br"));
+          return;
+        }
+        if (tagName === "IMG") {
+          const id = node.dataset.imageId;
+          const asset = id && resolveImage(id);
+          if (!asset?.src) return;
+          const image = doc.createElement("img");
+          image.dataset.imageId = id;
+          image.alt = asset.alt || node.alt || "Image insérée";
+          if (includeImageSources) image.src = asset.src;
+          currentParagraph(context.align).append(image);
+          return;
+        }
+
+        const isParagraph = blockTags.has(tagName);
+        const alignment = isParagraph ? alignmentValue(style.textAlign || node.getAttribute("align")) : "";
+        const weight = style.fontWeight;
+        const formatting = {
+          align: alignment || context.align,
+          family: fontValue(style.fontFamily || node.getAttribute("face")) || context.family,
+          size: sizeValue(style.fontSize || node.getAttribute("size")) || context.size,
+          color: colorValue(style.color || node.getAttribute("color")) || context.color,
+          bold: weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600
+            : context.bold || tagName === "B" || tagName === "STRONG",
+          italic: style.fontStyle ? /^(italic|oblique)/.test(style.fontStyle)
+            : context.italic || tagName === "I" || tagName === "EM",
+          underline: context.underline || tagName === "U" ||
+            /\bunderline\b/.test(style.textDecorationLine || style.textDecoration),
+        };
+        if (isParagraph) paragraph = null;
+        const paragraphCount = output.childElementCount;
+        for (const child of node.childNodes) walk(child, formatting);
+        if (!isParagraph) return;
+        if (output.childElementCount === paragraphCount) {
+          currentParagraph(formatting.align).append(doc.createElement("br"));
+        }
+        paragraph = null;
+      }
+
+      for (const child of input.childNodes) walk(child, formatting);
     }
 
-    function addText(text, context) {
-      if (!text) return;
-      let target = currentParagraph(context.align);
-      for (const [mark, tag] of Object.entries(markTags)) {
-        if (!context[mark]) continue;
-        const last = target.lastElementChild;
-        target = last && last === target.lastChild && last.localName === tag
-          ? last
-          : target.appendChild(doc.createElement(tag));
-      }
-      if (context.family || context.size) {
-        const span = doc.createElement("span");
-        if (context.family) span.style.fontFamily = context.family;
-        if (context.size) span.style.fontSize = `${sizes[Number(context.size) - 1][0]}pt`;
-        const previous = target.lastChild;
-        target = previous?.localName === "span" && previous.style.cssText === span.style.cssText
-          ? previous : target.appendChild(span);
-      }
-      target.append(doc.createTextNode(text));
-    }
-
-    function walk(node, context) {
-      if (node.nodeType === 3) {
-        addText(node.data, context);
-        return;
-      }
-      if (node.nodeType !== 1 || discardedTags.has(node.tagName)) return;
-      const { tagName } = node;
-      const style = node.style || {};
-      if (tagName === "BR") {
-        currentParagraph(context.align).append(doc.createElement("br"));
-        return;
-      }
-      if (tagName === "IMG") {
-        const id = node.dataset.imageId;
-        const asset = id && resolveImage(id);
-        if (!asset?.src) return;
-        const image = doc.createElement("img");
-        image.dataset.imageId = id;
-        image.alt = asset.alt || node.alt || "Image insérée";
-        if (includeImageSources) image.src = asset.src;
-        currentParagraph(context.align).append(image);
-        return;
-      }
-
-      const isParagraph = blockTags.has(tagName);
-      const alignment = isParagraph ? alignmentValue(style.textAlign || node.getAttribute("align")) : "";
-      const weight = style.fontWeight;
-      const formatting = {
-        align: alignment || context.align,
-        family: fontValue(style.fontFamily || node.getAttribute("face")) || context.family,
-        size: sizeValue(style.fontSize || node.getAttribute("size")) || context.size,
-        bold: weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600
-          : context.bold || tagName === "B" || tagName === "STRONG",
-        italic: style.fontStyle ? /^(italic|oblique)/.test(style.fontStyle)
-          : context.italic || tagName === "I" || tagName === "EM",
-        underline: context.underline || tagName === "U" ||
-          /\bunderline\b/.test(style.textDecorationLine || style.textDecoration),
-      };
-      if (isParagraph) paragraph = null;
-      const paragraphCount = documentBody.childElementCount;
-      for (const child of node.childNodes) walk(child, formatting);
-      if (!isParagraph) return;
-      if (documentBody.childElementCount === paragraphCount) {
-        currentParagraph(formatting.align).append(doc.createElement("br"));
-      }
-      paragraph = null;
-    }
-
-    for (const child of source.childNodes) walk(child, {});
+    normalizeInto(source, documentBody, {});
     const onlyParagraph = documentBody.firstElementChild;
     if (documentBody.childElementCount === 1 && !onlyParagraph.hasAttribute("style") &&
         onlyParagraph.innerHTML === "<br>") return "";
@@ -151,6 +198,9 @@
           <label>Taille <select data-writer-option="fontSize">
             ${sizes.map(([pt], index) => `<option value="${index + 1}"${index === 2 ? " selected" : ""}>${pt} pt</option>`).join("")}
           </select></label>
+          <label>Couleur <select data-writer-option="foreColor" aria-label="Couleur du texte">
+            ${textColors.map(([label, color]) => `<option value="${color}">${label}</option>`).join("")}
+          </select></label>
           ${formatButton("bold", "Gras", "Gras (Ctrl ou ⌘ + B)")}
           ${formatButton("italic", "Italique", "Italique (Ctrl ou ⌘ + I)")}
           ${formatButton("underline", "Souligner", "Souligner (Ctrl ou ⌘ + U)")}
@@ -163,6 +213,8 @@
         </div>
         <div class="writer-toolbar-group" role="group" aria-label="Insertion">
           ${fileButton("image", "Insérer une image", "image")}
+          ${fileButton("table", "Tableau", "grid")}
+          ${fileButton("page-break", "Saut de page", "file")}
         </div>
       </div>
       <div class="writer-layout">
@@ -180,6 +232,7 @@
     const controls = Array.from(toolbar.querySelectorAll(".writer-format"));
     const fontControl = toolbar.querySelector('[data-writer-option="fontName"]');
     const sizeControl = toolbar.querySelector('[data-writer-option="fontSize"]');
+    const colorControl = toolbar.querySelector('[data-writer-option="foreColor"]');
     let storedRange = null;
     let draft = api.draft;
     const initial = doc.createElement("template");
@@ -237,6 +290,7 @@
       }
       fontControl.value = fontValue(doc.queryCommandValue?.("fontName")) || "Arial";
       sizeControl.value = sizeValue(doc.queryCommandValue?.("fontSize")) || "3";
+      colorControl.value = colorValue(doc.queryCommandValue?.("foreColor")) || "#000000";
     }
 
     function commit() {
@@ -299,6 +353,117 @@
         return;
       }
       insertAtSelection(image, range);
+    }
+
+    function elementAt(range) {
+      const { startContainer } = range;
+      return startContainer.nodeType === 1 ? startContainer : startContainer.parentElement;
+    }
+
+    function selectRange(range) {
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    function focusContent(target, end = false) {
+      const range = doc.createRange();
+      range.selectNodeContents(target);
+      range.collapse(!end);
+      selectRange(range);
+      rememberSelection();
+      target.scrollIntoView({ block: "nearest" });
+    }
+
+    function insertStructure(block, selector) {
+      const range = restoreSelection();
+      const enclosingTable = elementAt(range).closest("table");
+      if (enclosingTable && page.contains(enclosingTable)) {
+        range.setStartAfter(enclosingTable);
+        range.collapse(true);
+        selectRange(range);
+      }
+      const tail = doc.createElement("p");
+      tail.append(doc.createElement("br"));
+      const existing = new Set(page.querySelectorAll(selector));
+      let inserted = block;
+      if (doc.execCommand?.("insertHTML", false, block.outerHTML + tail.outerHTML)) {
+        inserted = Array.from(page.querySelectorAll(selector)).find((candidate) => !existing.has(candidate));
+        if (!inserted) return;
+      } else {
+        const content = doc.createDocumentFragment();
+        content.append(block, tail);
+        range.deleteContents();
+        range.insertNode(content);
+      }
+      if (!blockTags.has(inserted.nextElementSibling?.tagName)) inserted.after(tail);
+      focusContent(inserted.querySelector("td") || inserted.nextElementSibling);
+      commit();
+    }
+
+    function insertPageBreak() {
+      insertStructure(pageBreakMarker(doc), 'hr[data-page-break="true"]');
+    }
+
+    function openTablePicker() {
+      rememberSelection();
+      if (body.querySelector(".writer-table-dialog")) return;
+      const dialog = doc.createElement("dialog");
+      dialog.className = "writer-table-dialog";
+      dialog.setAttribute("aria-labelledby", "writer-table-title");
+      dialog.innerHTML = `
+        <form>
+          <h3 id="writer-table-title">Insérer un tableau</h3>
+          <div class="writer-table-dimensions">
+            <label>Colonnes<input type="number" name="columns" min="1" max="${maxTableColumns}" required></label>
+            <label>Lignes<input type="number" name="rows" min="1" max="${maxTableRows}" required></label>
+          </div>
+          <div class="writer-image-actions">
+            <button type="button" class="app-button writer-table-cancel">Annuler</button>
+            <button type="submit" class="app-button is-primary">Insérer</button>
+          </div>
+        </form>`;
+      const form = dialog.querySelector("form");
+      const dismiss = () => {
+        dialog.remove();
+        toolbar.querySelector('[data-writer-command="table"]').focus({ preventScroll: true });
+      };
+      dialog.querySelector(".writer-table-cancel").addEventListener("click", dismiss);
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        dismiss();
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const columns = form.elements.columns.valueAsNumber;
+        const rows = form.elements.rows.valueAsNumber;
+        const table = doc.createElement("table");
+        const tableBody = table.createTBody();
+        for (let index = 0; index < rows; index++) {
+          const row = tableBody.insertRow();
+          for (let column = 0; column < columns; column++) row.insertCell().append(doc.createElement("br"));
+        }
+        dialog.remove();
+        insertStructure(table, "table");
+      });
+      body.append(dialog);
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      form.elements.columns.focus();
+    }
+
+    function navigateTable(event) {
+      const range = selectionRange();
+      const cell = range && elementAt(range).closest("td");
+      if (!cell) return;
+      const table = cell.closest("table");
+      const cells = Array.from(table.rows).flatMap((row) => Array.from(row.cells));
+      const direction = event.shiftKey ? -1 : 1;
+      const next = cells[cells.indexOf(cell) + direction] ||
+        (event.shiftKey ? table.previousElementSibling : table.nextElementSibling);
+      if (!next || next.matches("hr, table")) return;
+      event.preventDefault();
+      focusContent(next, event.shiftKey);
     }
 
     function openImagePicker() {
@@ -432,17 +597,25 @@
       if (command === "save") save(false);
       if (command === "save-as") save(true);
       if (command === "image") openImagePicker();
+      if (command === "table") openTablePicker();
+      if (command === "page-break") insertPageBreak();
       if (Object.hasOwn(markTags, command) || Object.hasOwn(alignments, command) || command === "undo" || command === "redo") {
         applyFormat(command);
       }
     });
     body.onkeydown = (event) => {
+      if (event.key === "Tab" && event.target === page && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        navigateTable(event);
+      }
       if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.isComposing ||
-          event.target.closest(".file-dialog, .writer-image-dialog")) return;
+          event.target.closest(".file-dialog, .writer-image-dialog, .writer-table-dialog")) return;
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
         save(event.shiftKey);
+      } else if (key === "enter") {
+        event.preventDefault();
+        insertPageBreak();
       } else if (shortcuts[key]) {
         event.preventDefault();
         rememberSelection();

@@ -75,16 +75,23 @@ function cleanFile(file) {
   };
 }
 
-function cleanEvidence(evidence) {
+function cleanEvidence(evidence, version) {
   if (!isRecord(evidence) || !Array.isArray(evidence.files) || evidence.files.length > 500 ||
       !isRecord(evidence.activity)) throw new RequestError(400, errorText);
-  const { browser, search } = evidence.activity;
+  const { browser, search, searches } = evidence.activity;
   if ((browser != null && typeof browser !== "boolean") || (search != null && !plainField(search, 160))) {
     throw new RequestError(400, errorText);
   }
   const files = evidence.files.map(cleanFile);
   if (new Set(files.map((file) => file.id)).size !== files.length) throw new RequestError(400, errorText);
-  return { files, activity: { browser: browser === true, search: search || "" } };
+  const activity = { browser: browser === true, search: search || "" };
+  if (version >= 5 && searches != null) {
+    if (!isRecord(searches) || [searches.dog, searches.cat].some((query) => query != null && !plainField(query, 160))) {
+      throw new RequestError(400, errorText);
+    }
+    activity.searches = { dog: searches.dog || "", cat: searches.cat || "" };
+  }
+  return { files, activity };
 }
 
 export function gradeSubmission(payload, score) {
@@ -92,9 +99,9 @@ export function gradeSubmission(payload, score) {
     throw new RequestError(400, errorText);
   }
   const version = payload.rubricVersion ?? 1;
-  if (![1, 2, 3, 4].includes(version)) throw new RequestError(400, errorText);
+  if (![1, 2, 3, 4, 5].includes(version)) throw new RequestError(400, errorText);
   const student = cleanStudent(payload.student);
-  const evidence = cleanEvidence(payload.evidence);
+  const evidence = cleanEvidence(payload.evidence, version);
   const { total, criteria, documentName } = score(evidence, version);
   return {
     attemptId: payload.attemptId,

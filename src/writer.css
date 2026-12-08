@@ -71,10 +71,11 @@
 }
 
 .writer-page {
+  --writer-sheet-gutter: clamp(19px, 5%, 37px);
   width: min(100%, 560px);
   min-height: 440px;
   margin-inline: auto;
-  padding: 30px clamp(19px, 5%, 37px);
+  padding: 30px var(--writer-sheet-gutter);
   border: 1px solid #c6d1e4;
   background: #fff;
   box-shadow: 0 3px 12px #263e7730;
@@ -92,6 +93,45 @@
 
 .writer-page p { margin: 0 0 .7em; }
 .writer-page p:last-child { margin-bottom: 0; }
+.writer-page table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: .55em 0 .8em;
+}
+.writer-page td {
+  height: 2rem;
+  padding: 3px 7px;
+  border: 1px solid #49566b;
+  vertical-align: top;
+}
+.writer-page td p { margin: 0; }
+.writer-page hr[data-page-break="true"] {
+  position: relative;
+  height: 21px;
+  margin: 28px calc(-1 * var(--writer-sheet-gutter));
+  border: 0;
+  border-block: 1px solid #c6d1e4;
+  background: #e6edf6;
+}
+.writer-page hr[data-page-break="true"]::after {
+  content: "Saut de page";
+  display: block;
+  color: #48556b;
+  font-size: .73rem;
+  line-height: 19px;
+  text-align: center;
+  user-select: none;
+}
+@media print {
+  .writer-page hr[data-page-break="true"] {
+    height: 0;
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+  .writer-page hr[data-page-break="true"]::after { content: none; }
+}
 .writer-page img {
   max-width: 100%;
   max-height: 220px;
@@ -102,8 +142,7 @@
 
 .writer-status { flex: 0 0 auto; }
 
-.writer-image-dialog {
-  width: min(580px, calc(100% - 32px));
+.writer-image-dialog, .writer-table-dialog {
   max-height: min(520px, calc(100% - 32px));
   padding: 17px;
   border: 1px solid #b5c5e1;
@@ -112,9 +151,21 @@
   color: #000;
   box-shadow: 0 18px 60px #10214f66;
 }
+.writer-image-dialog { width: min(580px, calc(100% - 32px)); }
+.writer-table-dialog { width: min(360px, calc(100% - 32px)); }
 
-.writer-image-dialog::backdrop { background: #12214755; }
-.writer-image-dialog h3 { margin: 0 0 12px; font-size: 1.06rem; }
+.writer-image-dialog::backdrop, .writer-table-dialog::backdrop { background: #12214755; }
+.writer-image-dialog h3, .writer-table-dialog h3 { margin: 0 0 12px; font-size: 1.06rem; }
+.writer-table-dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.writer-table-dimensions label { display: grid; gap: 5px; }
+.writer-table-dimensions input {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid #b5c5e1;
+  border-radius: 6px;
+  font: inherit;
+}
 .writer-image-explorer {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
