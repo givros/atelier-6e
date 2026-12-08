@@ -50,6 +50,7 @@ function cleanFile(file) {
       !plainField(file.name, 150) || !file.name.trim() ||
       (!downloadsRoot && !isIdentifier(file.parentId)) ||
       (file.sourceId != null && !isIdentifier(file.sourceId)) ||
+      (file.downloadFolderId != null && !isIdentifier(file.downloadFolderId)) ||
       (file.trashed != null && typeof file.trashed !== "boolean") ||
       (file.downloaded != null && typeof file.downloaded !== "boolean") ||
       (file.wasInDownloads != null && typeof file.wasInDownloads !== "boolean") ||
@@ -64,6 +65,7 @@ function cleanFile(file) {
     kind: file.kind,
     parentId: file.parentId,
     sourceId: file.sourceId,
+    downloadFolderId: file.downloadFolderId,
     html: file.kind === "document" ? file.html : undefined,
     trashed: file.trashed === true,
     downloaded: file.downloaded === true,
@@ -90,7 +92,7 @@ export function gradeSubmission(payload, score) {
     throw new RequestError(400, errorText);
   }
   const version = payload.rubricVersion ?? 1;
-  if (version !== 1 && version !== 2) throw new RequestError(400, errorText);
+  if (version !== 1 && version !== 2 && version !== 3) throw new RequestError(400, errorText);
   const student = cleanStudent(payload.student);
   const evidence = cleanEvidence(payload.evidence);
   const { total, criteria, documentName } = score(evidence, version);

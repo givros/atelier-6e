@@ -918,6 +918,7 @@
     const input = form.querySelector("input");
     (input || form.querySelector("button"))?.focus();
     input?.select();
+    return form;
   }
 
   function editFolderName(file) {
@@ -990,6 +991,7 @@
       return;
     }
     if (file.downloaded && file.kind === "image") {
+      file.downloadFolderId ??= file.parentId;
       file.wasInDownloads ||= file.parentId === downloadsId || destination === downloadsId;
       file.moved = true;
     }
@@ -1247,6 +1249,88 @@
     return `data:image/jpeg;base64,${window.DeclicPhotos[id]}`;
   }
 
+  function imageSaveFields(filename) {
+    return `${saveFields(downloadsId, filename)}
+      <button type="button" class="app-button" data-command="new-folder" aria-controls="browser-new-folder" aria-expanded="false">
+        ${icon("plus", 16)}<span>Nouveau dossier</span>
+      </button>
+      <fieldset id="browser-new-folder" class="image-save-folder-editor" hidden>
+        <legend>Nouveau dossier</legend>
+        <label>Nom du dossier
+          <input type="text" name="folderName" maxlength="65" autocomplete="off" aria-describedby="browser-folder-error">
+        </label>
+        <p id="browser-folder-error" class="image-save-folder-error" role="alert" hidden></p>
+        <div class="file-dialog-actions">
+          ${toolbarButton("cancel-new-folder", "Annuler", "close")}
+          ${toolbarButton("create-folder", "Créer", "check", false, true)}
+        </div>
+      </fieldset>`;
+  }
+
+  function connectImageSaveFolders(form) {
+    const picker = form.elements.parentId;
+    const panel = form.querySelector(".image-save-folder-editor");
+    const folderInput = form.elements.folderName;
+    const error = panel.querySelector(".image-save-folder-error");
+    const newFolder = form.querySelector('[data-command="new-folder"]');
+    const save = form.querySelector('button[type="submit"]');
+    const saveError = form.querySelector(".file-error");
+
+    function showEditor(open, focusTarget) {
+      panel.hidden = !open;
+      newFolder.setAttribute("aria-expanded", String(open));
+      save.disabled = open;
+      save.parentElement.hidden = open;
+      if (open) saveError.hidden = true;
+      folderInput.value = "";
+      folderInput.removeAttribute("aria-invalid");
+      error.hidden = true;
+      error.textContent = "";
+      focusTarget.focus();
+    }
+
+    function createFolder() {
+      const name = folderInput.value.trim().normalize("NFC");
+      const parentId = picker.value;
+      const message = validateFilename(name) ||
+        (!availableFolder(parentId) ? "Choisis un dossier disponible." : "") ||
+        (duplicate(name, parentId) ? "Ce nom est déjà utilisé dans ce dossier." : "");
+      if (message) {
+        error.hidden = false;
+        error.textContent = message;
+        folderInput.setAttribute("aria-invalid", "true");
+        folderInput.focus();
+        return;
+      }
+      const folder = { id: idForNewFile(), name, kind: "folder", parentId };
+      files.push(folder);
+      saveFiles();
+      render("files");
+      picker.replaceChildren(...folderChoices().map(({ id, label }) => new Option(label, id)));
+      picker.value = folder.id;
+      showEditor(false, picker);
+      emitFile("folder-create", folder);
+    }
+
+    newFolder.addEventListener("click", () => {
+      if (panel.hidden) showEditor(true, folderInput);
+      else showEditor(false, newFolder);
+    });
+    panel.querySelector('[data-command="cancel-new-folder"]').addEventListener("click", () => showEditor(false, newFolder));
+    panel.querySelector('[data-command="create-folder"]').addEventListener("click", createFolder);
+    form.addEventListener("keydown", (event) => {
+      if (panel.hidden || event.isComposing) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showEditor(false, newFolder);
+      } else if (event.key === "Enter" && event.target === folderInput) {
+        event.preventDefault();
+        createFolder();
+      }
+    }, { capture: true });
+  }
+
   function renderBrowser(body) {
     window.DeclicAnimalBrowser.render(body, {
       state: browserState,
@@ -1258,7 +1342,7 @@
       download: (sourceId) => {
         const label = gallery[sourceId]?.label;
         if (!label) return;
-        openForm("browser", "Enregistrer l’image", saveFields(downloadsId, `${label}.jpg`), "Enregistrer", (data) => {
+        const form = openForm("browser", "Enregistrer l’image", imageSaveFields(`${label}.jpg`), "Enregistrer", (data) => {
           const typedName = String(data.get("filename")).trim().normalize("NFC");
           const error = validateFilename(typedName);
           if (error) return error;
@@ -1269,7 +1353,7 @@
           if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
           const file = {
             id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true,
-            wasInDownloads: parentId === downloadsId,
+            downloadFolderId: parentId, wasInDownloads: parentId === downloadsId,
           };
           files.push(file);
           saveFiles();
@@ -1279,6 +1363,7 @@
           emitFile("browser-download", file);
           return "";
         });
+        connectImageSaveFolders(form);
       },
     });
   }

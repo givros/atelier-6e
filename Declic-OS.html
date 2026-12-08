@@ -510,6 +510,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   line-height: 1.35;
 }
 @media (min-width: 851px) and (max-height: 820px) {
+  html[data-mode="animal"] .missions-header-row { margin-bottom: 0; }
   .animal-task-body { padding-block: 10px; }
   .animal-checklist label { gap: .45rem; padding-inline: 0; line-height: 1.32; }
 }
@@ -565,6 +566,13 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 #animal-feedback-status { color: #6a3a13; }
 #animal-feedback-status:empty { display: none; }
 #app-window-files .file-context [role="menuitem"] { justify-content: flex-start; }
+.image-save-folder-editor {
+  min-inline-size: 0; margin: 10px 0 0; padding: 2px 10px 10px;
+  border: 1px solid #dce5ef; border-radius: 7px; background: #f8faff;
+}
+.image-save-folder-editor legend { padding: 0 4px; font-size: .9rem; font-weight: 700; }
+.image-save-folder-editor .file-dialog-actions { margin-top: 8px; }
+.image-save-folder-error { margin: 8px 0 0; color: #962e2b; }
 .animal-browser-tabs { display: flex; align-items: stretch; gap: .2rem; background: #e6ecf5; padding: .35rem .7rem 0; }
 .animal-browser-tab, .animal-browser-image-tab {
   display: inline-flex; align-items: center; gap: .45rem; border: 0; border-radius: 7px 7px 0 0; background: #e0e6f0;
@@ -2984,6 +2992,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const input = form.querySelector("input");
     (input || form.querySelector("button"))?.focus();
     input?.select();
+    return form;
   }
 
   function editFolderName(file) {
@@ -3056,6 +3065,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       return;
     }
     if (file.downloaded && file.kind === "image") {
+      file.downloadFolderId ??= file.parentId;
       file.wasInDownloads ||= file.parentId === downloadsId || destination === downloadsId;
       file.moved = true;
     }
@@ -3313,6 +3323,88 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return `data:image/jpeg;base64,${window.DeclicPhotos[id]}`;
   }
 
+  function imageSaveFields(filename) {
+    return `${saveFields(downloadsId, filename)}
+      <button type="button" class="app-button" data-command="new-folder" aria-controls="browser-new-folder" aria-expanded="false">
+        ${icon("plus", 16)}<span>Nouveau dossier</span>
+      </button>
+      <fieldset id="browser-new-folder" class="image-save-folder-editor" hidden>
+        <legend>Nouveau dossier</legend>
+        <label>Nom du dossier
+          <input type="text" name="folderName" maxlength="65" autocomplete="off" aria-describedby="browser-folder-error">
+        </label>
+        <p id="browser-folder-error" class="image-save-folder-error" role="alert" hidden></p>
+        <div class="file-dialog-actions">
+          ${toolbarButton("cancel-new-folder", "Annuler", "close")}
+          ${toolbarButton("create-folder", "Créer", "check", false, true)}
+        </div>
+      </fieldset>`;
+  }
+
+  function connectImageSaveFolders(form) {
+    const picker = form.elements.parentId;
+    const panel = form.querySelector(".image-save-folder-editor");
+    const folderInput = form.elements.folderName;
+    const error = panel.querySelector(".image-save-folder-error");
+    const newFolder = form.querySelector('[data-command="new-folder"]');
+    const save = form.querySelector('button[type="submit"]');
+    const saveError = form.querySelector(".file-error");
+
+    function showEditor(open, focusTarget) {
+      panel.hidden = !open;
+      newFolder.setAttribute("aria-expanded", String(open));
+      save.disabled = open;
+      save.parentElement.hidden = open;
+      if (open) saveError.hidden = true;
+      folderInput.value = "";
+      folderInput.removeAttribute("aria-invalid");
+      error.hidden = true;
+      error.textContent = "";
+      focusTarget.focus();
+    }
+
+    function createFolder() {
+      const name = folderInput.value.trim().normalize("NFC");
+      const parentId = picker.value;
+      const message = validateFilename(name) ||
+        (!availableFolder(parentId) ? "Choisis un dossier disponible." : "") ||
+        (duplicate(name, parentId) ? "Ce nom est déjà utilisé dans ce dossier." : "");
+      if (message) {
+        error.hidden = false;
+        error.textContent = message;
+        folderInput.setAttribute("aria-invalid", "true");
+        folderInput.focus();
+        return;
+      }
+      const folder = { id: idForNewFile(), name, kind: "folder", parentId };
+      files.push(folder);
+      saveFiles();
+      render("files");
+      picker.replaceChildren(...folderChoices().map(({ id, label }) => new Option(label, id)));
+      picker.value = folder.id;
+      showEditor(false, picker);
+      emitFile("folder-create", folder);
+    }
+
+    newFolder.addEventListener("click", () => {
+      if (panel.hidden) showEditor(true, folderInput);
+      else showEditor(false, newFolder);
+    });
+    panel.querySelector('[data-command="cancel-new-folder"]').addEventListener("click", () => showEditor(false, newFolder));
+    panel.querySelector('[data-command="create-folder"]').addEventListener("click", createFolder);
+    form.addEventListener("keydown", (event) => {
+      if (panel.hidden || event.isComposing) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showEditor(false, newFolder);
+      } else if (event.key === "Enter" && event.target === folderInput) {
+        event.preventDefault();
+        createFolder();
+      }
+    }, { capture: true });
+  }
+
   function renderBrowser(body) {
     window.DeclicAnimalBrowser.render(body, {
       state: browserState,
@@ -3324,7 +3416,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       download: (sourceId) => {
         const label = gallery[sourceId]?.label;
         if (!label) return;
-        openForm("browser", "Enregistrer l’image", saveFields(downloadsId, `${label}.jpg`), "Enregistrer", (data) => {
+        const form = openForm("browser", "Enregistrer l’image", imageSaveFields(`${label}.jpg`), "Enregistrer", (data) => {
           const typedName = String(data.get("filename")).trim().normalize("NFC");
           const error = validateFilename(typedName);
           if (error) return error;
@@ -3335,7 +3427,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
           if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
           const file = {
             id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true,
-            wasInDownloads: parentId === downloadsId,
+            downloadFolderId: parentId, wasInDownloads: parentId === downloadsId,
           };
           files.push(file);
           saveFiles();
@@ -3345,6 +3437,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
           emitFile("browser-download", file);
           return "";
         });
+        connectImageSaveFolders(form);
       },
     });
   }
@@ -4594,7 +4687,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 (() => {
   "use strict";
 
-  const version = 2;
+  const version = 3;
   const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
@@ -4609,6 +4702,12 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       ["downloads", "Ranger la photo dans Téléchargements", 1],
       ["rename", "Renommer la photo Labrador", 1],
       ["move", "Déplacer la photo dans Animal", 1],
+    ],
+    3: [
+      ["download", "Télécharger une image de chien", 1],
+      ["downloads", "Enregistrer la photo dans Téléchargements ou Animal", 1],
+      ["rename", "Nommer la photo Labrador", 1],
+      ["move", "Placer la photo dans Animal", 1],
     ],
   };
   const documentCriteria = [
@@ -4724,14 +4823,18 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     };
   }
 
-  function bestPhoto(photos, folders) {
+  function bestPhoto(photos, folders, rubricVersion) {
+    const acceptDirectSave = rubricVersion === 3;
     let best = { downloads: 0, rename: 0, move: 0 };
     let bestTotal = 0;
     for (const file of photos) {
       if (file.trashed) continue;
-      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads");
-      const rename = Number(file.renamed === true && /^labrador\.jpe?g$/i.test(file.name));
-      const move = Number(file.moved === true && folders.has(file.parentId));
+      const inAnimal = folders.has(file.parentId);
+      const savedInAnimal = inAnimal && (file.downloadFolderId === file.parentId || !file.moved);
+      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads" ||
+        (acceptDirectSave && savedInAnimal));
+      const rename = Number(/^labrador\.jpe?g$/i.test(file.name) && (acceptDirectSave || file.renamed === true));
+      const move = Number(inAnimal && (acceptDirectSave || file.moved === true));
       const total = downloads + rename + move;
       if (total <= bestTotal) continue;
       best = { downloads, rename, move };
@@ -4740,7 +4843,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return best;
   }
 
-  function inspectEvidence({ files = [], activity = {} } = {}) {
+  function inspectEvidence({ files = [], activity = {} } = {}, rubricVersion = version) {
     const entries = Array.isArray(files) ? files.filter((entry) => entry && typeof entry.id === "string") : [];
     const photos = entries.filter((file) => file.kind === "image" && file.sourceId === "dog" && file.downloaded === true);
     const active = entries.filter((file) => !file.trashed);
@@ -4751,7 +4854,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       browser: activity.browser === true ? 1 : 0,
       search: animalTerms(activity.search).includes("dog") ? 2 : 0,
       download: Number(photos.length > 0),
-      ...bestPhoto(photos, folders),
+      ...bestPhoto(photos, folders, rubricVersion),
       folder: folders.size ? 2 : 0,
     };
     const inDownloads = photos.some((file) => !file.trashed && file.parentId === "downloads");
@@ -4800,7 +4903,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   }
 
   function score(evidence, rubricVersion = version) {
-    const desktop = inspectEvidence(evidence);
+    const desktop = inspectEvidence(evidence, rubricVersion);
     const best = bestDocument(desktop);
     const points = { ...desktop.points, ...best.points };
     if (rubricVersion === 1) {
@@ -4846,10 +4949,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   const credentials = hosted ? "omit" : "same-origin";
   const checks = [
     ["search", "Ouvre le navigateur et recherche une image de chien."],
-    ["download", "Télécharge-la dans <b>Téléchargements</b>."],
+    ["download", "Enregistre-la dans <b>Téléchargements</b> ou <b>Animal</b>."],
     ["folder", "Crée un dossier <b>Animal</b>."],
-    ["rename", "Renomme la photo <b>« Labrador »</b>."],
-    ["move", "Déplace la photo dans <b>Animal</b>."],
+    ["rename", "Donne à la photo le nom <b>« Labrador »</b>."],
+    ["move", "Place la photo dans <b>Animal</b>."],
     ["title", "Écris un titre <b>centré et en gras</b>."],
     ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
     ["italic", "Mets le prénom en <b>italique</b>."],
@@ -5032,7 +5135,8 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const evidence = state.pending?.evidence ?? { files: workspace.inspectFiles(), activity: state.activity };
     const draft = state.pending ? null : workspace.inspectWriterDraft();
     const { checks, total } = rubric.progress(evidence, draft);
-    showScore(total);
+    const pendingVersion = state.pending ? state.pending.rubricVersion ?? 1 : rubric.version;
+    showScore(pendingVersion === rubric.version ? total : rubric.score(evidence, pendingVersion).total);
     let updated = false;
     let count = 0;
     for (const box of boxes) {

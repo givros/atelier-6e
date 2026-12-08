@@ -17,10 +17,10 @@
   const credentials = hosted ? "omit" : "same-origin";
   const checks = [
     ["search", "Ouvre le navigateur et recherche une image de chien."],
-    ["download", "Télécharge-la dans <b>Téléchargements</b>."],
+    ["download", "Enregistre-la dans <b>Téléchargements</b> ou <b>Animal</b>."],
     ["folder", "Crée un dossier <b>Animal</b>."],
-    ["rename", "Renomme la photo <b>« Labrador »</b>."],
-    ["move", "Déplace la photo dans <b>Animal</b>."],
+    ["rename", "Donne à la photo le nom <b>« Labrador »</b>."],
+    ["move", "Place la photo dans <b>Animal</b>."],
     ["title", "Écris un titre <b>centré et en gras</b>."],
     ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
     ["italic", "Mets le prénom en <b>italique</b>."],
@@ -203,7 +203,8 @@
     const evidence = state.pending?.evidence ?? { files: workspace.inspectFiles(), activity: state.activity };
     const draft = state.pending ? null : workspace.inspectWriterDraft();
     const { checks, total } = rubric.progress(evidence, draft);
-    showScore(total);
+    const pendingVersion = state.pending ? state.pending.rubricVersion ?? 1 : rubric.version;
+    showScore(pendingVersion === rubric.version ? total : rubric.score(evidence, pendingVersion).total);
     let updated = false;
     let count = 0;
     for (const box of boxes) {

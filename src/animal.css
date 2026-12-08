@@ -17,6 +17,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   line-height: 1.35;
 }
 @media (min-width: 851px) and (max-height: 820px) {
+  html[data-mode="animal"] .missions-header-row { margin-bottom: 0; }
   .animal-task-body { padding-block: 10px; }
   .animal-checklist label { gap: .45rem; padding-inline: 0; line-height: 1.32; }
 }
@@ -72,6 +73,13 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 #animal-feedback-status { color: #6a3a13; }
 #animal-feedback-status:empty { display: none; }
 #app-window-files .file-context [role="menuitem"] { justify-content: flex-start; }
+.image-save-folder-editor {
+  min-inline-size: 0; margin: 10px 0 0; padding: 2px 10px 10px;
+  border: 1px solid #dce5ef; border-radius: 7px; background: #f8faff;
+}
+.image-save-folder-editor legend { padding: 0 4px; font-size: .9rem; font-weight: 700; }
+.image-save-folder-editor .file-dialog-actions { margin-top: 8px; }
+.image-save-folder-error { margin: 8px 0 0; color: #962e2b; }
 .animal-browser-tabs { display: flex; align-items: stretch; gap: .2rem; background: #e6ecf5; padding: .35rem .7rem 0; }
 .animal-browser-tab, .animal-browser-image-tab {
   display: inline-flex; align-items: center; gap: .45rem; border: 0; border-radius: 7px 7px 0 0; background: #e0e6f0;

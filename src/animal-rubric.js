@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const version = 2;
+  const version = 3;
   const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
@@ -16,6 +16,12 @@
       ["downloads", "Ranger la photo dans Téléchargements", 1],
       ["rename", "Renommer la photo Labrador", 1],
       ["move", "Déplacer la photo dans Animal", 1],
+    ],
+    3: [
+      ["download", "Télécharger une image de chien", 1],
+      ["downloads", "Enregistrer la photo dans Téléchargements ou Animal", 1],
+      ["rename", "Nommer la photo Labrador", 1],
+      ["move", "Placer la photo dans Animal", 1],
     ],
   };
   const documentCriteria = [
@@ -131,14 +137,18 @@
     };
   }
 
-  function bestPhoto(photos, folders) {
+  function bestPhoto(photos, folders, rubricVersion) {
+    const acceptDirectSave = rubricVersion === 3;
     let best = { downloads: 0, rename: 0, move: 0 };
     let bestTotal = 0;
     for (const file of photos) {
       if (file.trashed) continue;
-      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads");
-      const rename = Number(file.renamed === true && /^labrador\.jpe?g$/i.test(file.name));
-      const move = Number(file.moved === true && folders.has(file.parentId));
+      const inAnimal = folders.has(file.parentId);
+      const savedInAnimal = inAnimal && (file.downloadFolderId === file.parentId || !file.moved);
+      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads" ||
+        (acceptDirectSave && savedInAnimal));
+      const rename = Number(/^labrador\.jpe?g$/i.test(file.name) && (acceptDirectSave || file.renamed === true));
+      const move = Number(inAnimal && (acceptDirectSave || file.moved === true));
       const total = downloads + rename + move;
       if (total <= bestTotal) continue;
       best = { downloads, rename, move };
@@ -147,7 +157,7 @@
     return best;
   }
 
-  function inspectEvidence({ files = [], activity = {} } = {}) {
+  function inspectEvidence({ files = [], activity = {} } = {}, rubricVersion = version) {
     const entries = Array.isArray(files) ? files.filter((entry) => entry && typeof entry.id === "string") : [];
     const photos = entries.filter((file) => file.kind === "image" && file.sourceId === "dog" && file.downloaded === true);
     const active = entries.filter((file) => !file.trashed);
@@ -158,7 +168,7 @@
       browser: activity.browser === true ? 1 : 0,
       search: animalTerms(activity.search).includes("dog") ? 2 : 0,
       download: Number(photos.length > 0),
-      ...bestPhoto(photos, folders),
+      ...bestPhoto(photos, folders, rubricVersion),
       folder: folders.size ? 2 : 0,
     };
     const inDownloads = photos.some((file) => !file.trashed && file.parentId === "downloads");
@@ -207,7 +217,7 @@
   }
 
   function score(evidence, rubricVersion = version) {
-    const desktop = inspectEvidence(evidence);
+    const desktop = inspectEvidence(evidence, rubricVersion);
     const best = bestDocument(desktop);
     const points = { ...desktop.points, ...best.points };
     if (rubricVersion === 1) {
