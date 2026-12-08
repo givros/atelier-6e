@@ -52,6 +52,9 @@ function cleanFile(file) {
       (file.sourceId != null && !isIdentifier(file.sourceId)) ||
       (file.trashed != null && typeof file.trashed !== "boolean") ||
       (file.downloaded != null && typeof file.downloaded !== "boolean") ||
+      (file.wasInDownloads != null && typeof file.wasInDownloads !== "boolean") ||
+      (file.renamed != null && typeof file.renamed !== "boolean") ||
+      (file.moved != null && typeof file.moved !== "boolean") ||
       (file.html != null && (typeof file.html !== "string" || file.html.length > 100000))) {
     throw new RequestError(400, errorText);
   }
@@ -64,6 +67,9 @@ function cleanFile(file) {
     html: file.kind === "document" ? file.html : undefined,
     trashed: file.trashed === true,
     downloaded: file.downloaded === true,
+    wasInDownloads: file.wasInDownloads === true,
+    renamed: file.renamed === true,
+    moved: file.moved === true,
   };
 }
 
@@ -83,9 +89,11 @@ export function gradeSubmission(payload, score) {
   if (!isRecord(payload) || !isIdentifier(payload.attemptId) || payload.attemptId.length < 8) {
     throw new RequestError(400, errorText);
   }
+  const version = payload.rubricVersion ?? 1;
+  if (version !== 1 && version !== 2) throw new RequestError(400, errorText);
   const student = cleanStudent(payload.student);
   const evidence = cleanEvidence(payload.evidence);
-  const { total, criteria, documentName } = score(evidence);
+  const { total, criteria, documentName } = score(evidence, version);
   return {
     attemptId: payload.attemptId,
     student,

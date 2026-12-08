@@ -497,17 +497,21 @@ html[data-mode="animal"] .missions-panel { overflow: hidden; }
 html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 0; padding: 0; }
 .animal-subject { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; color: #141d2e; }
 .animal-task-body { min-height: 0; overflow-y: auto; padding: 16px 18px; }
-.animal-subject h3 { margin: 0 0 .65rem; font-size: 1.24rem; }
+.animal-subject h3 { margin: 0 0 .5rem; font-size: 1.24rem; }
 .animal-subject p { margin: .55rem 0; line-height: 1.45; }
-.animal-checklist { min-inline-size: 0; margin: .95rem 0 0; padding: 0; border: 0; }
+.animal-checklist { min-inline-size: 0; margin: .75rem 0 0; padding: 0; border: 0; }
 .animal-checklist legend { padding: 0; font-weight: 700; }
 .animal-checklist #animal-checklist-help { margin: .35rem 0; color: #45546c; font-size: .88rem; }
 .animal-checklist ul { list-style: none; margin: 0; padding: 0; }
 .animal-checklist li { border-bottom: 1px solid #e1e8f3; }
 .animal-checklist li:last-child { border-bottom: 0; }
 .animal-checklist label {
-  display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .55rem; padding: .34rem .15rem;
+  display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .55rem; padding: .21rem .15rem;
   line-height: 1.35;
+}
+@media (min-width: 851px) and (max-height: 820px) {
+  .animal-task-body { padding-block: 10px; }
+  .animal-checklist label { gap: .45rem; padding-inline: 0; line-height: 1.32; }
 }
 .animal-checklist input {
   appearance: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin: .12rem 0 0;
@@ -560,10 +564,27 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 .animal-feedback textarea:disabled { background: #edf2f7; }
 #animal-feedback-status { color: #6a3a13; }
 #animal-feedback-status:empty { display: none; }
-.animal-browser-tabs { background: #e6ecf5; padding: .35rem .7rem 0; }
-.animal-browser-tabs span {
-  display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .8rem; border-radius: 7px 7px 0 0; background: white;
+#app-window-files .file-context [role="menuitem"] { justify-content: flex-start; }
+.animal-browser-tabs { display: flex; align-items: stretch; gap: .2rem; background: #e6ecf5; padding: .35rem .7rem 0; }
+.animal-browser-tab, .animal-browser-image-tab {
+  display: inline-flex; align-items: center; gap: .45rem; border: 0; border-radius: 7px 7px 0 0; background: #e0e6f0;
+  color: #25334b;
 }
+.animal-browser-tab { padding: .45rem .7rem; font: inherit; }
+.animal-browser-tab[aria-current="page"], .animal-browser-image-tab:has([aria-current="page"]) {
+  background: white; color: #152034;
+}
+.animal-browser-image-tab { gap: 0; padding-right: .25rem; }
+.animal-browser-close-tab { display: grid; place-items: center; padding: .22rem; border: 0; border-radius: 4px; background: transparent; color: #45546c; }
+.animal-browser-close-tab:hover { background: #eef1f7; }
+.animal-browser-image-page { display: grid; min-height: 100%; place-items: center; }
+.animal-browser-image-page img { display: block; max-width: 100%; height: auto; }
+.browser-image-context {
+  width: min(278px, calc(100% - 6px)); border-color: #cbd1db; border-radius: 7px; background: #fff; outline: none;
+}
+.browser-image-context button { color: #202630; }
+.browser-image-context button:not(:disabled):hover, .browser-image-context button:focus-visible { background: #edf0f5; }
+.browser-image-context button:focus-visible { outline: 1px solid #8794ab; outline-offset: -1px; }
 .animal-search-form {
   flex: 0 0 auto; display: flex; gap: .45rem; align-items: center; padding: .55rem .7rem; border-bottom: 1px solid #dfe6f0;
 }
@@ -1819,7 +1840,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 
   function render(body, { state, catalog, photoUrl, icon, emit, download, placeContext }) {
     body.innerHTML = `
-      <div class="animal-browser-tabs"><span>${icon("browser", 16)} Recherche d’images</span></div>
+      <nav class="animal-browser-tabs" aria-label="Onglets du navigateur"></nav>
       <form class="animal-search-form" role="search">
         <label for="animal-search-query" class="visually-hidden">Rechercher sur le Web</label>
         <input id="animal-search-query" name="query" type="search" maxlength="160" autocomplete="off" placeholder="Rechercher sur le Web" required>
@@ -1827,21 +1848,58 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       </form>
       <div class="animal-browser-content"></div>
       <p class="app-status" role="status">Recherche d’images intégrée au bureau</p>
-      <div class="file-context browser-image-context" role="group" aria-label="Actions sur l’image" hidden>
-        <button type="button" class="app-button" data-browser-action="save-image">${icon("save", 16)} Enregistrer l’image sous…</button>
-      </div>`;
+      <div class="file-context browser-image-context" role="menu" aria-label="Actions sur l’image" tabindex="-1" hidden>
+        <button type="button" role="menuitem" tabindex="-1" data-browser-action="open-image">Ouvrir l’image dans un nouvel onglet</button>
+        <button type="button" role="menuitem" tabindex="-1" data-browser-action="save-image">Enregistrer l’image sous…</button>
+        <button type="button" role="menuitem" tabindex="-1" data-browser-action="copy-image">Copier l’image</button>
+        <button type="button" role="menuitem" tabindex="-1" data-browser-action="image-info">Afficher les informations de l’image</button>
+      </div>
+      <dialog class="site-dialog animal-browser-info" aria-labelledby="animal-browser-info-title">
+        <form method="dialog">
+          <h3 id="animal-browser-info-title">Informations sur l’image</h3>
+          <p>Nom <strong data-image-field="name"></strong></p>
+          <p>Type <strong>Image JPEG</strong></p>
+          <p>Dimensions <strong data-image-field="size"></strong></p>
+          <button type="submit" class="app-button">Fermer</button>
+        </form>
+      </dialog>`;
     const form = body.querySelector("form");
     const input = form.elements.query;
     const content = body.querySelector(".animal-browser-content");
+    const tabs = body.querySelector(".animal-browser-tabs");
+    const status = body.querySelector(".app-status");
     const menu = body.querySelector(".browser-image-context");
-    const saveImage = menu.querySelector("button");
-    const previewSelector = ".animal-browser-preview img";
+    const info = body.querySelector(".animal-browser-info");
+    const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
+    if (!clipboardAvailable) menu.querySelector("[data-browser-action=copy-image]").hidden = true;
+    const menuItems = Array.from(menu.querySelectorAll("button:not([hidden])"));
+    const imageTabs = new Set();
+    let activeTab = "";
     let contextImage = "";
     let contextOrigin;
+    let contextPhoto;
     input.value = state.query;
+
+    function renderTabs() {
+      tabs.innerHTML = `<button type="button" class="animal-browser-tab" data-browser-tab=""${activeTab ? "" : ' aria-current="page"'}>
+        ${icon("browser", 16)} Recherche d’images</button>` +
+        [...imageTabs].map((id) => `<div class="animal-browser-image-tab">
+          <button type="button" class="animal-browser-tab" data-browser-tab="${id}"${activeTab === id ? ' aria-current="page"' : ""}>
+            ${catalog[id].label}</button>
+          <button type="button" class="animal-browser-close-tab" data-browser-close-tab="${id}" aria-label="Fermer l’onglet ${catalog[id].label}">
+            ${icon("close", 14)}</button>
+        </div>`).join("");
+    }
 
     function showResults() {
       menu.hidden = true;
+      renderTabs();
+      if (activeTab) {
+        content.innerHTML = `<div class="animal-browser-image-page">
+          <img src="${photoUrl(activeTab)}" alt="${catalog[activeTab].description}" data-browser-source="${activeTab}" tabindex="0">
+        </div>`;
+        return;
+      }
       if (!state.query) {
         content.innerHTML = `<div class="animal-browser-home">${icon("browser", 42)}
           <h3>Recherche d’images</h3><p>Saisis des mots-clés dans la barre de recherche.</p></div>`;
@@ -1852,7 +1910,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
         const animal = catalog[state.selected];
         content.innerHTML = `<div class="animal-browser-preview">
           <button type="button" class="app-button" data-browser-action="back">← Retour aux images</button>
-          <img src="${photoUrl(state.selected)}" alt="${animal.description}" tabindex="0">
+          <img src="${photoUrl(state.selected)}" alt="${animal.description}" data-browser-source="${state.selected}" tabindex="0">
           <strong>${animal.label}</strong></div>`;
         return;
       }
@@ -1869,33 +1927,95 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       if (!query) return;
       state.query = query;
       state.selected = "";
+      activeTab = "";
       emit("browser-search", { query });
-      body.querySelector(".app-status").textContent = `Recherche · ${query}`;
+      status.textContent = `Recherche · ${query}`;
       showResults();
+    });
+    tabs.addEventListener("click", (event) => {
+      const close = event.target.closest("[data-browser-close-tab]");
+      const tab = event.target.closest("[data-browser-tab]");
+      if (close) {
+        const id = close.dataset.browserCloseTab;
+        imageTabs.delete(id);
+        if (activeTab === id) activeTab = "";
+      } else if (tab) {
+        activeTab = tab.dataset.browserTab;
+      } else {
+        return;
+      }
+      showResults();
+      tabs.querySelector("[aria-current=page]").focus();
     });
     content.addEventListener("click", (event) => {
       const result = event.target.closest("[data-browser-image]");
       if (result) {
         state.selected = result.dataset.browserImage;
         showResults();
-        content.querySelector(previewSelector).focus();
+        content.querySelector("[data-browser-source]").focus();
       } else {
         const action = event.target.closest("[data-browser-action]")?.dataset.browserAction;
         if (action === "back") {
+          const previous = state.selected;
           state.selected = "";
           showResults();
-          content.querySelector("[data-browser-image]")?.focus();
+          content.querySelector(`[data-browser-image="${previous}"]`)?.focus();
         }
       }
     });
-    function openImageMenu(event, image, x, y) {
+    function openImageMenu(event, image, x, y, keyboard = false) {
       const result = image?.closest("[data-browser-image]");
-      contextImage = result?.dataset.browserImage || (image?.matches(previewSelector) ? state.selected : "");
+      contextImage = result?.dataset.browserImage || image?.dataset.browserSource;
       if (!contextImage) return;
       event.preventDefault();
       contextOrigin = result || image;
+      contextPhoto = image;
       placeContext(menu, body, x, y);
-      saveImage.focus();
+      (keyboard ? menuItems[0] : menu).focus();
+    }
+
+    function closeImageMenu() {
+      menu.hidden = true;
+      contextOrigin?.focus();
+    }
+
+    function openImage(id) {
+      imageTabs.add(id);
+      activeTab = id;
+      showResults();
+      content.querySelector("[data-browser-source]").focus();
+    }
+
+    function pngBlob(image) {
+      return image.decode().then(() => new Promise((resolve, reject) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/png");
+      }));
+    }
+
+    async function copyImage(image) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob(image) })]);
+        status.textContent = "Image copiée.";
+      } catch {
+        status.textContent = "Le navigateur n’a pas autorisé la copie de cette image.";
+      }
+    }
+
+    async function showImageInfo(id, image) {
+      info.querySelector('[data-image-field="name"]').textContent = `${catalog[id].label}.jpg`;
+      const size = info.querySelector('[data-image-field="size"]');
+      size.textContent = "Lecture en cours…";
+      info.showModal();
+      try {
+        await image.decode();
+        size.textContent = `${image.naturalWidth} × ${image.naturalHeight} pixels`;
+      } catch {
+        size.textContent = "Indisponibles";
+      }
     }
 
     content.addEventListener("contextmenu", (event) => {
@@ -1904,22 +2024,38 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     });
     content.addEventListener("keydown", (event) => {
       if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
-      const image = event.target.matches(previewSelector) ? event.target : event.target.querySelector("img");
+      const image = event.target.matches("[data-browser-source]") ? event.target : event.target.querySelector("img");
       if (!image) return;
       const bounds = image.getBoundingClientRect();
-      openImageMenu(event, image, bounds.left + 12, bounds.top + 16);
+      openImageMenu(event, image, bounds.left + 12, bounds.top + 16, true);
     });
     menu.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key === "Escape" || event.key === "Tab") {
+        if (event.key === "Escape") event.preventDefault();
+        closeImageMenu();
+        return;
+      }
+      const index = menuItems.indexOf(document.activeElement);
+      const last = menuItems.length - 1;
+      const directions = {
+        ArrowDown: index < last ? index + 1 : 0,
+        ArrowUp: index <= 0 ? last : index - 1,
+        Home: 0,
+        End: last,
+      };
+      if (!Object.hasOwn(directions, event.key)) return;
       event.preventDefault();
-      menu.hidden = true;
-      contextOrigin?.focus();
+      menuItems[directions[event.key]].focus();
     });
-    saveImage.addEventListener("click", () => {
+    menu.addEventListener("click", (event) => {
+      const action = event.target.closest("[data-browser-action]")?.dataset.browserAction;
       if (menu.hidden || !contextImage) return;
-      menu.hidden = true;
-      contextOrigin?.focus();
-      download(contextImage);
+      if (!action) return;
+      closeImageMenu();
+      if (action === "open-image") openImage(contextImage);
+      if (action === "save-image") download(contextImage);
+      if (action === "copy-image") copyImage(contextPhoto);
+      if (action === "image-info") showImageInfo(contextImage, contextPhoto);
     });
     showResults();
   }
@@ -1974,6 +2110,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   let desktopPeek = null;
   let explorerFolder = rootId;
   let selectedFile = null;
+  let explorerContextOrigin = null;
   let selectedTrash = null;
   let clipboard = null;
   let draggedFile = null;
@@ -2499,6 +2636,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 
   function renderExplorer(body) {
     clearFileDrag(body);
+    explorerContextOrigin = null;
     if (explorerFolder !== rootId && (!byId(explorerFolder) || isTrashed(byId(explorerFolder)))) {
       explorerFolder = rootId;
       selectedFile = null;
@@ -2527,13 +2665,13 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
             <span class="file-breadcrumb">${(path?.label || "Documents").split(" / ")
               .map((name) => `<span>${escapeHtml(name)}</span>`).join(icon("chevron", 13))}</span>
           </div>
-          <div class="file-list">
+          <div class="file-list"${animalAssessment ? ' role="group" aria-label="Liste des fichiers" tabindex="0"' : ""}>
             ${entries.length ? entries.map((file) => fileRow(file, file === current, "", true)).join("") : '<p class="empty-state">Ce dossier est vide.</p>'}
           </div>
           <div class="app-status">${entries.length} élément${entries.length === 1 ? "" : "s"}${current ? ` · ${escapeHtml(current.name)}` : ""}</div>
         </section>
       </div>
-      <div class="file-context" hidden></div>`;
+      <div class="file-context"${animalAssessment ? ' role="menu" aria-label="Actions de l’Explorateur" tabindex="-1"' : ""} hidden></div>`;
     body.onclick = explorerClick;
     body.ondblclick = (event) => {
       const row = event.target.closest("[data-file-id]");
@@ -2571,8 +2709,19 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   function explorerClick(event) {
     const row = event.target.closest("[data-file-id]");
     const control = event.target.closest("[data-command]");
-    const context = event.currentTarget.querySelector(".file-context");
-    if (context) context.hidden = true;
+    const body = event.currentTarget;
+    const context = body.querySelector(".file-context");
+    const inMenu = animalAssessment && context.contains(control);
+    closeExplorerContext(context, inMenu);
+    if (inMenu && control.dataset.command === "paste") {
+      const { pasteDestination } = context.dataset;
+      explorerCommand("paste", pasteDestination);
+      if (pasteDestination !== explorerFolder && !body.contains(document.activeElement)) {
+        Array.from(body.querySelectorAll("[data-drop-folder]"))
+          .find((target) => target.dataset.dropFolder === pasteDestination)?.focus();
+      }
+      return;
+    }
     if (row) {
       selectExplorer(row.dataset.fileId);
       if (event.detail === 0) openEntry(byId(row.dataset.fileId));
@@ -2581,23 +2730,48 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     else if (control) explorerCommand(control.dataset.command);
   }
 
+  function closeExplorerContext(menu, restoreFocus = false) {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (restoreFocus) explorerContextOrigin?.focus();
+    explorerContextOrigin = null;
+  }
+
   function explorerContextMenu(event) {
-    if (!event.target.closest(".file-list") || event.target.closest(".file-dialog")) return;
+    const list = event.target.closest(".file-list");
+    const location = animalAssessment ? event.target.closest(".file-sidebar [data-drop-folder]") : null;
+    if ((!list && !location) || event.target.closest(".file-dialog")) return;
     event.preventDefault();
     const row = event.target.closest("[data-file-id]");
-    selectExplorer(row?.dataset.fileId || null);
+    const file = byId(row?.dataset.fileId);
+    selectExplorer(file?.id || null);
     const body = event.currentTarget;
     const menu = body.querySelector(".file-context");
+    const folder = location?.dataset.dropFolder || (file?.kind === "folder" ? file.id : null);
+    const pasteDestination = folder || explorerFolder;
+    const cut = byId(clipboard);
+    const pasteDisabled = !clipboard || (animalAssessment && (!cut || isTrashed(cut) ||
+      cut.parentId === pasteDestination || inside(pasteDestination, cut.id)));
+    const paste = toolbarButton("paste", "Coller", "paste", pasteDisabled);
     menu.innerHTML = row
       ? toolbarButton("open", "Ouvrir", "folder") +
         toolbarButton("rename", "Renommer", "editor") +
         toolbarButton("cut", "Couper", "cut") +
+        (animalAssessment && folder ? paste : "") +
         toolbarButton("trash", "Mettre à la corbeille", "trash")
-      : toolbarButton("new-folder", "Nouveau dossier", "plus") +
-        toolbarButton("paste", "Coller", "paste", !clipboard);
-    const rowBounds = row?.getBoundingClientRect();
-    placeContext(menu, body, event.clientX || rowBounds?.left || 0, event.clientY || rowBounds?.bottom || 0);
-    menu.querySelector("button")?.focus();
+      : (location ? "" : toolbarButton("new-folder", "Nouveau dossier", "plus")) + paste;
+    if (animalAssessment) {
+      menu.dataset.pasteDestination = pasteDestination;
+      explorerContextOrigin = row || location || list;
+      for (const button of menu.querySelectorAll("button")) {
+        button.setAttribute("role", "menuitem");
+        button.tabIndex = -1;
+      }
+    }
+    const anchor = (row || location || (animalAssessment ? list : null))?.getBoundingClientRect();
+    const anchorY = row || location ? anchor?.bottom : anchor?.top;
+    placeContext(menu, body, event.clientX || anchor?.left || 0, event.clientY || anchorY || 0);
+    (menu.querySelector("button:not(:disabled)") || menu).focus();
   }
 
   function placeContext(menu, body, x, y) {
@@ -2610,9 +2784,30 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   function explorerKeys(event) {
     if (event.target.closest("input, select, textarea, .file-dialog")) return;
     const context = event.currentTarget.querySelector(".file-context");
-    if (event.key === "Escape" && !context.hidden) {
-      context.hidden = true;
-      focusFile("files", selectedFile);
+    if (!context.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeExplorerContext(context, animalAssessment);
+        if (!animalAssessment) focusFile("files", selectedFile);
+        return;
+      }
+      if (animalAssessment) {
+        if (event.key === "Tab") closeExplorerContext(context, true);
+        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+          event.preventDefault();
+          const buttons = Array.from(context.querySelectorAll("button:not(:disabled)"));
+          if (!buttons.length) return;
+          const position = buttons.indexOf(document.activeElement);
+          if (event.key === "Home") buttons[0]?.focus();
+          if (event.key === "End") buttons.at(-1)?.focus();
+          if (event.key === "ArrowDown") buttons[(position + 1) % buttons.length]?.focus();
+          if (event.key === "ArrowUp") buttons[(position - 1 + buttons.length) % buttons.length]?.focus();
+        }
+        return;
+      }
+    }
+    if (animalAssessment && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+      explorerContextMenu(event);
       return;
     }
     let command;
@@ -2716,7 +2911,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     load();
   }
 
-  function explorerCommand(command) {
+  function explorerCommand(command, pasteDestination = explorerFolder) {
     const current = byId(selectedFile);
     if (command === "documents") navigate(rootId);
     if (command === "up") navigate(byId(explorerFolder)?.parentId || rootId);
@@ -2725,7 +2920,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     if (command === "new-folder") editFolderName();
     if (command === "rename" && current) editFolderName(current);
     if (command === "cut" && current) cutFile(current);
-    if (command === "paste" && clipboard) pasteFile(explorerFolder);
+    if (command === "paste" && clipboard) pasteFile(pasteDestination);
     if (command === "trash" && current) moveToTrash(current);
   }
 
@@ -2810,6 +3005,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
         changed = { id: idForNewFile(), name, kind: "folder", parentId };
         files.push(changed);
       } else {
+        if (file.downloaded && file.kind === "image" && file.name !== name) file.renamed = true;
         file.name = name;
       }
       selectedFile = changed.id;
@@ -2858,6 +3054,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     if (duplicate(file.name, destination)) {
       notify("Ce dossier contient déjà un élément avec ce nom.");
       return;
+    }
+    if (file.downloaded && file.kind === "image") {
+      file.wasInDownloads ||= file.parentId === downloadsId || destination === downloadsId;
+      file.moved = true;
     }
     file.parentId = destination;
     selectedFile = destination === explorerFolder ? file.id : null;
@@ -3133,7 +3333,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
           const parentId = String(data.get("parentId"));
           if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
           if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
-          const file = { id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true };
+          const file = {
+            id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true,
+            wasInDownloads: parentId === downloadsId,
+          };
           files.push(file);
           saveFiles();
           render("files");
@@ -3493,8 +3696,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
       setStart(false);
     }
     if (!event.target.closest(".file-context")) {
-      const menu = bodyFor("files")?.querySelector(".file-context");
-      if (menu) menu.hidden = true;
+      closeExplorerContext(bodyFor("files")?.querySelector(".file-context"));
       const practiceMenu = bodyFor("mouse")?.querySelector(".mouse-practice-context");
       if (practiceMenu) practiceMenu.hidden = true;
       const photoContext = bodyFor("images")?.querySelector(".photo-context");
@@ -4392,11 +4594,24 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 (() => {
   "use strict";
 
-  const criteria = [
+  const version = 2;
+  const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
-    ["download", "Télécharger une image de chien", 2],
-    ["downloads", "Ranger l’image dans Téléchargements", 2],
+  ];
+  const photoCriteria = {
+    1: [
+      ["download", "Télécharger une image de chien", 2],
+      ["downloads", "Ranger l’image dans Téléchargements", 2],
+    ],
+    2: [
+      ["download", "Télécharger une image de chien", 1],
+      ["downloads", "Ranger la photo dans Téléchargements", 1],
+      ["rename", "Renommer la photo Labrador", 1],
+      ["move", "Déplacer la photo dans Animal", 1],
+    ],
+  };
+  const documentCriteria = [
     ["folder", "Créer le dossier Animal", 2],
     ["document", "Enregistrer le document, puis le ranger dans Animal", 2],
     ["content", "Écrire le prénom et l’âge du chien", 2],
@@ -4414,7 +4629,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   function animalTerms(query) {
     const words = normalized(query);
     return Object.entries({
-      dog: /\b(?:chiens?|chiots?|toutous?|canins?|canides?|golden|retrievers?|dogs?|pupp(?:y|ies))\b/,
+      dog: /\b(?:chiens?|chiots?|toutous?|canins?|canides?|golden|retrievers?|labradors?|dogs?|pupp(?:y|ies))\b/,
       cat: /\b(?:chats?|chatons?|cats?|kittens?)\b/,
       rabbit: /\b(?:lapins?|rabbits?)\b/,
     }).filter(([, pattern]) => pattern.test(words)).map(([id]) => id);
@@ -4509,6 +4724,22 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     };
   }
 
+  function bestPhoto(photos, folders) {
+    let best = { downloads: 0, rename: 0, move: 0 };
+    let bestTotal = 0;
+    for (const file of photos) {
+      if (file.trashed) continue;
+      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads");
+      const rename = Number(file.renamed === true && /^labrador\.jpe?g$/i.test(file.name));
+      const move = Number(file.moved === true && folders.has(file.parentId));
+      const total = downloads + rename + move;
+      if (total <= bestTotal) continue;
+      best = { downloads, rename, move };
+      bestTotal = total;
+    }
+    return best;
+  }
+
   function inspectEvidence({ files = [], activity = {} } = {}) {
     const entries = Array.isArray(files) ? files.filter((entry) => entry && typeof entry.id === "string") : [];
     const photos = entries.filter((file) => file.kind === "image" && file.sourceId === "dog" && file.downloaded === true);
@@ -4519,11 +4750,12 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     const points = {
       browser: activity.browser === true ? 1 : 0,
       search: animalTerms(activity.search).includes("dog") ? 2 : 0,
-      download: photos.length ? 2 : 0,
-      downloads: photos.some((file) => !file.trashed && file.parentId === "downloads") ? 2 : 0,
+      download: Number(photos.length > 0),
+      ...bestPhoto(photos, folders),
       folder: folders.size ? 2 : 0,
     };
-    return { points, folders, photoIds, documents };
+    const inDownloads = photos.some((file) => !file.trashed && file.parentId === "downloads");
+    return { points, folders, photoIds, documents, inDownloads };
   }
 
   function bestDocument({ folders, photoIds, documents }) {
@@ -4539,32 +4771,43 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     return best;
   }
 
-  function checklistProgress(evidence, draft) {
+  function progress(evidence, draft) {
     const desktop = inspectEvidence(evidence);
     const hasDraft = Boolean(draft?.fileId || draft?.html);
-    const document = hasDraft
-      ? {
-          file: desktop.documents.find((file) => file.id === draft.fileId),
-          points: documentPoints(draft, desktop.folders, desktop.photoIds),
-        }
-      : bestDocument(desktop);
-    return {
+    let points;
+    if (hasDraft) {
+      const saved = desktop.documents.find((file) => file.id === draft.fileId);
+      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds);
+      if (!saved || draft.dirty) points.document = 0;
+    } else {
+      points = bestDocument(desktop).points;
+    }
+    const checks = {
       search: desktop.points.browser === 1 && desktop.points.search === 2,
-      download: desktop.points.downloads === 2,
+      download: desktop.points.downloads === 1,
       folder: desktop.points.folder === 2,
-      title: document.points.bold === 1 && document.points.center === 1,
-      identity: document.points.content === 2,
-      italic: document.points.italic === 1,
-      underline: document.points.underline === 2,
-      image: document.points.image === 2,
-      save: desktop.folders.has(document.file?.parentId) && !(hasDraft && draft.dirty),
+      rename: desktop.points.rename === 1,
+      move: desktop.points.move === 1,
+      title: points.bold === 1 && points.center === 1,
+      identity: points.content === 2,
+      italic: points.italic === 1,
+      underline: points.underline === 2,
+      image: points.image === 2,
+      save: points.document === 2,
     };
+    const total = Object.values({ ...desktop.points, ...points }).reduce((sum, value) => sum + value, 0);
+    return { checks, total };
   }
 
-  function score(evidence) {
+  function score(evidence, rubricVersion = version) {
     const desktop = inspectEvidence(evidence);
     const best = bestDocument(desktop);
     const points = { ...desktop.points, ...best.points };
+    if (rubricVersion === 1) {
+      points.download *= 2;
+      points.downloads = desktop.inDownloads ? 2 : 0;
+    }
+    const criteria = [...browserCriteria, ...photoCriteria[rubricVersion], ...documentCriteria];
     const marked = criteria.map(([id, label, max]) => ({ id, label, max, points: points[id] ?? 0 }));
     return {
       total: marked.reduce((sum, item) => sum + item.points, 0),
@@ -4573,7 +4816,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     };
   }
 
-  const rubric = { score, checklistProgress, imageResults, animalTerms };
+  const rubric = {
+    version, score, progress, imageResults, animalTerms,
+    checklistProgress: (evidence, draft) => progress(evidence, draft).checks,
+  };
   if (typeof module === "object" && module.exports) module.exports = rubric;
   else globalThis.DeclicAnimalRubric = rubric;
 })();
@@ -4588,6 +4834,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   const rubric = window.DeclicAnimalRubric;
   const workspace = window.Declic;
   const content = document.getElementById("mission-content");
+  const scoreBadge = document.getElementById("mission-count");
   const storageKey = "declic-animal-assessment-v1";
   const hosted = window.DeclicAnimalHosted;
   const endpoint = hosted?.endpoint ?? "/api/animal-assessment/submissions";
@@ -4599,8 +4846,10 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
   const credentials = hosted ? "omit" : "same-origin";
   const checks = [
     ["search", "Ouvre le navigateur et recherche une image de chien."],
-    ["download", "Télécharge la photo dans <b>Téléchargements</b>."],
+    ["download", "Télécharge-la dans <b>Téléchargements</b>."],
     ["folder", "Crée un dossier <b>Animal</b>."],
+    ["rename", "Renomme la photo <b>« Labrador »</b>."],
+    ["move", "Déplace la photo dans <b>Animal</b>."],
     ["title", "Écris un titre <b>centré et en gras</b>."],
     ["identity", "Renseigne <b>Prénom</b> et <b>Âge</b> sur deux lignes. Précise l’unité de l’âge."],
     ["italic", "Mets le prénom en <b>italique</b>."],
@@ -4609,7 +4858,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     ["save", "Enregistre le document dans <b>Animal</b>."],
   ];
   const workspaceChanges = new Set([
-    "browser-search", "browser-download", "writer-change", "file-save", "file-move",
+    "browser-search", "browser-download", "writer-change", "file-save", "file-rename", "file-move",
     "file-trash", "file-restore", "folder-create", "folder-rename",
   ]);
   let state = load();
@@ -4648,8 +4897,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
 
   document.querySelector("#missions-panel .mission-index").hidden = true;
   document.getElementById("mission-progress").hidden = true;
-  document.getElementById("mission-count").textContent = "/20";
-  document.getElementById("mission-count").setAttribute("aria-label", "Sur vingt points");
+  scoreBadge.setAttribute("role", "status");
 
   content.innerHTML = `
     <article class="animal-subject" aria-labelledby="animal-subject-title">
@@ -4768,15 +5016,27 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     feedbackForm.querySelector("#animal-feedback-title").focus();
   }
 
+  function showScore(total, final = false) {
+    const label = final ? "Note finale" : "Note provisoire";
+    const text = `${label} · ${total}/20`;
+    if (scoreBadge.textContent === text) return;
+    scoreBadge.textContent = text;
+    scoreBadge.setAttribute("aria-label", `${label}, ${total} sur 20`);
+  }
+
   function refreshChecklist() {
-    if (state.receipt) return;
+    if (state.receipt) {
+      showScore(state.receipt.result.total, true);
+      return;
+    }
     const evidence = state.pending?.evidence ?? { files: workspace.inspectFiles(), activity: state.activity };
     const draft = state.pending ? null : workspace.inspectWriterDraft();
-    const progress = rubric.checklistProgress(evidence, draft);
+    const { checks, total } = rubric.progress(evidence, draft);
+    showScore(total);
     let updated = false;
     let count = 0;
     for (const box of boxes) {
-      const checked = progress[box.value];
+      const checked = checks[box.value];
       count += Number(checked);
       if (box.checked === checked) continue;
       box.checked = checked;
@@ -4894,6 +5154,7 @@ html[data-mode="animal"] .mission-content { display: flex; flex: 1; min-height: 
     }
     state.pending = {
       attemptId: globalThis.crypto.randomUUID(),
+      rubricVersion: rubric.version,
       student,
       evidence: { files: workspace.inspectFiles(), activity: { ...state.activity } },
     };

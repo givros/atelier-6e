@@ -44,6 +44,7 @@
   let desktopPeek = null;
   let explorerFolder = rootId;
   let selectedFile = null;
+  let explorerContextOrigin = null;
   let selectedTrash = null;
   let clipboard = null;
   let draggedFile = null;
@@ -569,6 +570,7 @@
 
   function renderExplorer(body) {
     clearFileDrag(body);
+    explorerContextOrigin = null;
     if (explorerFolder !== rootId && (!byId(explorerFolder) || isTrashed(byId(explorerFolder)))) {
       explorerFolder = rootId;
       selectedFile = null;
@@ -597,13 +599,13 @@
             <span class="file-breadcrumb">${(path?.label || "Documents").split(" / ")
               .map((name) => `<span>${escapeHtml(name)}</span>`).join(icon("chevron", 13))}</span>
           </div>
-          <div class="file-list">
+          <div class="file-list"${animalAssessment ? ' role="group" aria-label="Liste des fichiers" tabindex="0"' : ""}>
             ${entries.length ? entries.map((file) => fileRow(file, file === current, "", true)).join("") : '<p class="empty-state">Ce dossier est vide.</p>'}
           </div>
           <div class="app-status">${entries.length} élément${entries.length === 1 ? "" : "s"}${current ? ` · ${escapeHtml(current.name)}` : ""}</div>
         </section>
       </div>
-      <div class="file-context" hidden></div>`;
+      <div class="file-context"${animalAssessment ? ' role="menu" aria-label="Actions de l’Explorateur" tabindex="-1"' : ""} hidden></div>`;
     body.onclick = explorerClick;
     body.ondblclick = (event) => {
       const row = event.target.closest("[data-file-id]");
@@ -641,8 +643,19 @@
   function explorerClick(event) {
     const row = event.target.closest("[data-file-id]");
     const control = event.target.closest("[data-command]");
-    const context = event.currentTarget.querySelector(".file-context");
-    if (context) context.hidden = true;
+    const body = event.currentTarget;
+    const context = body.querySelector(".file-context");
+    const inMenu = animalAssessment && context.contains(control);
+    closeExplorerContext(context, inMenu);
+    if (inMenu && control.dataset.command === "paste") {
+      const { pasteDestination } = context.dataset;
+      explorerCommand("paste", pasteDestination);
+      if (pasteDestination !== explorerFolder && !body.contains(document.activeElement)) {
+        Array.from(body.querySelectorAll("[data-drop-folder]"))
+          .find((target) => target.dataset.dropFolder === pasteDestination)?.focus();
+      }
+      return;
+    }
     if (row) {
       selectExplorer(row.dataset.fileId);
       if (event.detail === 0) openEntry(byId(row.dataset.fileId));
@@ -651,23 +664,48 @@
     else if (control) explorerCommand(control.dataset.command);
   }
 
+  function closeExplorerContext(menu, restoreFocus = false) {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (restoreFocus) explorerContextOrigin?.focus();
+    explorerContextOrigin = null;
+  }
+
   function explorerContextMenu(event) {
-    if (!event.target.closest(".file-list") || event.target.closest(".file-dialog")) return;
+    const list = event.target.closest(".file-list");
+    const location = animalAssessment ? event.target.closest(".file-sidebar [data-drop-folder]") : null;
+    if ((!list && !location) || event.target.closest(".file-dialog")) return;
     event.preventDefault();
     const row = event.target.closest("[data-file-id]");
-    selectExplorer(row?.dataset.fileId || null);
+    const file = byId(row?.dataset.fileId);
+    selectExplorer(file?.id || null);
     const body = event.currentTarget;
     const menu = body.querySelector(".file-context");
+    const folder = location?.dataset.dropFolder || (file?.kind === "folder" ? file.id : null);
+    const pasteDestination = folder || explorerFolder;
+    const cut = byId(clipboard);
+    const pasteDisabled = !clipboard || (animalAssessment && (!cut || isTrashed(cut) ||
+      cut.parentId === pasteDestination || inside(pasteDestination, cut.id)));
+    const paste = toolbarButton("paste", "Coller", "paste", pasteDisabled);
     menu.innerHTML = row
       ? toolbarButton("open", "Ouvrir", "folder") +
         toolbarButton("rename", "Renommer", "editor") +
         toolbarButton("cut", "Couper", "cut") +
+        (animalAssessment && folder ? paste : "") +
         toolbarButton("trash", "Mettre à la corbeille", "trash")
-      : toolbarButton("new-folder", "Nouveau dossier", "plus") +
-        toolbarButton("paste", "Coller", "paste", !clipboard);
-    const rowBounds = row?.getBoundingClientRect();
-    placeContext(menu, body, event.clientX || rowBounds?.left || 0, event.clientY || rowBounds?.bottom || 0);
-    menu.querySelector("button")?.focus();
+      : (location ? "" : toolbarButton("new-folder", "Nouveau dossier", "plus")) + paste;
+    if (animalAssessment) {
+      menu.dataset.pasteDestination = pasteDestination;
+      explorerContextOrigin = row || location || list;
+      for (const button of menu.querySelectorAll("button")) {
+        button.setAttribute("role", "menuitem");
+        button.tabIndex = -1;
+      }
+    }
+    const anchor = (row || location || (animalAssessment ? list : null))?.getBoundingClientRect();
+    const anchorY = row || location ? anchor?.bottom : anchor?.top;
+    placeContext(menu, body, event.clientX || anchor?.left || 0, event.clientY || anchorY || 0);
+    (menu.querySelector("button:not(:disabled)") || menu).focus();
   }
 
   function placeContext(menu, body, x, y) {
@@ -680,9 +718,30 @@
   function explorerKeys(event) {
     if (event.target.closest("input, select, textarea, .file-dialog")) return;
     const context = event.currentTarget.querySelector(".file-context");
-    if (event.key === "Escape" && !context.hidden) {
-      context.hidden = true;
-      focusFile("files", selectedFile);
+    if (!context.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeExplorerContext(context, animalAssessment);
+        if (!animalAssessment) focusFile("files", selectedFile);
+        return;
+      }
+      if (animalAssessment) {
+        if (event.key === "Tab") closeExplorerContext(context, true);
+        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+          event.preventDefault();
+          const buttons = Array.from(context.querySelectorAll("button:not(:disabled)"));
+          if (!buttons.length) return;
+          const position = buttons.indexOf(document.activeElement);
+          if (event.key === "Home") buttons[0]?.focus();
+          if (event.key === "End") buttons.at(-1)?.focus();
+          if (event.key === "ArrowDown") buttons[(position + 1) % buttons.length]?.focus();
+          if (event.key === "ArrowUp") buttons[(position - 1 + buttons.length) % buttons.length]?.focus();
+        }
+        return;
+      }
+    }
+    if (animalAssessment && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+      explorerContextMenu(event);
       return;
     }
     let command;
@@ -786,7 +845,7 @@
     load();
   }
 
-  function explorerCommand(command) {
+  function explorerCommand(command, pasteDestination = explorerFolder) {
     const current = byId(selectedFile);
     if (command === "documents") navigate(rootId);
     if (command === "up") navigate(byId(explorerFolder)?.parentId || rootId);
@@ -795,7 +854,7 @@
     if (command === "new-folder") editFolderName();
     if (command === "rename" && current) editFolderName(current);
     if (command === "cut" && current) cutFile(current);
-    if (command === "paste" && clipboard) pasteFile(explorerFolder);
+    if (command === "paste" && clipboard) pasteFile(pasteDestination);
     if (command === "trash" && current) moveToTrash(current);
   }
 
@@ -880,6 +939,7 @@
         changed = { id: idForNewFile(), name, kind: "folder", parentId };
         files.push(changed);
       } else {
+        if (file.downloaded && file.kind === "image" && file.name !== name) file.renamed = true;
         file.name = name;
       }
       selectedFile = changed.id;
@@ -928,6 +988,10 @@
     if (duplicate(file.name, destination)) {
       notify("Ce dossier contient déjà un élément avec ce nom.");
       return;
+    }
+    if (file.downloaded && file.kind === "image") {
+      file.wasInDownloads ||= file.parentId === downloadsId || destination === downloadsId;
+      file.moved = true;
     }
     file.parentId = destination;
     selectedFile = destination === explorerFolder ? file.id : null;
@@ -1203,7 +1267,10 @@
           const parentId = String(data.get("parentId"));
           if (!availableFolder(parentId)) return "Choisis un dossier disponible.";
           if (duplicate(name, parentId)) return "Ce nom est déjà utilisé dans ce dossier.";
-          const file = { id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true };
+          const file = {
+            id: idForNewFile(), kind: "image", name, parentId, sourceId, downloaded: true,
+            wasInDownloads: parentId === downloadsId,
+          };
           files.push(file);
           saveFiles();
           render("files");
@@ -1563,8 +1630,7 @@
       setStart(false);
     }
     if (!event.target.closest(".file-context")) {
-      const menu = bodyFor("files")?.querySelector(".file-context");
-      if (menu) menu.hidden = true;
+      closeExplorerContext(bodyFor("files")?.querySelector(".file-context"));
       const practiceMenu = bodyFor("mouse")?.querySelector(".mouse-practice-context");
       if (practiceMenu) practiceMenu.hidden = true;
       const photoContext = bodyFor("images")?.querySelector(".photo-context");

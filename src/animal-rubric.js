@@ -1,11 +1,24 @@
 (() => {
   "use strict";
 
-  const criteria = [
+  const version = 2;
+  const browserCriteria = [
     ["browser", "Ouvrir le navigateur", 1],
     ["search", "Rechercher une image de chien", 2],
-    ["download", "Télécharger une image de chien", 2],
-    ["downloads", "Ranger l’image dans Téléchargements", 2],
+  ];
+  const photoCriteria = {
+    1: [
+      ["download", "Télécharger une image de chien", 2],
+      ["downloads", "Ranger l’image dans Téléchargements", 2],
+    ],
+    2: [
+      ["download", "Télécharger une image de chien", 1],
+      ["downloads", "Ranger la photo dans Téléchargements", 1],
+      ["rename", "Renommer la photo Labrador", 1],
+      ["move", "Déplacer la photo dans Animal", 1],
+    ],
+  };
+  const documentCriteria = [
     ["folder", "Créer le dossier Animal", 2],
     ["document", "Enregistrer le document, puis le ranger dans Animal", 2],
     ["content", "Écrire le prénom et l’âge du chien", 2],
@@ -23,7 +36,7 @@
   function animalTerms(query) {
     const words = normalized(query);
     return Object.entries({
-      dog: /\b(?:chiens?|chiots?|toutous?|canins?|canides?|golden|retrievers?|dogs?|pupp(?:y|ies))\b/,
+      dog: /\b(?:chiens?|chiots?|toutous?|canins?|canides?|golden|retrievers?|labradors?|dogs?|pupp(?:y|ies))\b/,
       cat: /\b(?:chats?|chatons?|cats?|kittens?)\b/,
       rabbit: /\b(?:lapins?|rabbits?)\b/,
     }).filter(([, pattern]) => pattern.test(words)).map(([id]) => id);
@@ -118,6 +131,22 @@
     };
   }
 
+  function bestPhoto(photos, folders) {
+    let best = { downloads: 0, rename: 0, move: 0 };
+    let bestTotal = 0;
+    for (const file of photos) {
+      if (file.trashed) continue;
+      const downloads = Number(file.wasInDownloads === true || file.parentId === "downloads");
+      const rename = Number(file.renamed === true && /^labrador\.jpe?g$/i.test(file.name));
+      const move = Number(file.moved === true && folders.has(file.parentId));
+      const total = downloads + rename + move;
+      if (total <= bestTotal) continue;
+      best = { downloads, rename, move };
+      bestTotal = total;
+    }
+    return best;
+  }
+
   function inspectEvidence({ files = [], activity = {} } = {}) {
     const entries = Array.isArray(files) ? files.filter((entry) => entry && typeof entry.id === "string") : [];
     const photos = entries.filter((file) => file.kind === "image" && file.sourceId === "dog" && file.downloaded === true);
@@ -128,11 +157,12 @@
     const points = {
       browser: activity.browser === true ? 1 : 0,
       search: animalTerms(activity.search).includes("dog") ? 2 : 0,
-      download: photos.length ? 2 : 0,
-      downloads: photos.some((file) => !file.trashed && file.parentId === "downloads") ? 2 : 0,
+      download: Number(photos.length > 0),
+      ...bestPhoto(photos, folders),
       folder: folders.size ? 2 : 0,
     };
-    return { points, folders, photoIds, documents };
+    const inDownloads = photos.some((file) => !file.trashed && file.parentId === "downloads");
+    return { points, folders, photoIds, documents, inDownloads };
   }
 
   function bestDocument({ folders, photoIds, documents }) {
@@ -148,32 +178,43 @@
     return best;
   }
 
-  function checklistProgress(evidence, draft) {
+  function progress(evidence, draft) {
     const desktop = inspectEvidence(evidence);
     const hasDraft = Boolean(draft?.fileId || draft?.html);
-    const document = hasDraft
-      ? {
-          file: desktop.documents.find((file) => file.id === draft.fileId),
-          points: documentPoints(draft, desktop.folders, desktop.photoIds),
-        }
-      : bestDocument(desktop);
-    return {
+    let points;
+    if (hasDraft) {
+      const saved = desktop.documents.find((file) => file.id === draft.fileId);
+      points = documentPoints({ html: draft.html, parentId: saved?.parentId }, desktop.folders, desktop.photoIds);
+      if (!saved || draft.dirty) points.document = 0;
+    } else {
+      points = bestDocument(desktop).points;
+    }
+    const checks = {
       search: desktop.points.browser === 1 && desktop.points.search === 2,
-      download: desktop.points.downloads === 2,
+      download: desktop.points.downloads === 1,
       folder: desktop.points.folder === 2,
-      title: document.points.bold === 1 && document.points.center === 1,
-      identity: document.points.content === 2,
-      italic: document.points.italic === 1,
-      underline: document.points.underline === 2,
-      image: document.points.image === 2,
-      save: desktop.folders.has(document.file?.parentId) && !(hasDraft && draft.dirty),
+      rename: desktop.points.rename === 1,
+      move: desktop.points.move === 1,
+      title: points.bold === 1 && points.center === 1,
+      identity: points.content === 2,
+      italic: points.italic === 1,
+      underline: points.underline === 2,
+      image: points.image === 2,
+      save: points.document === 2,
     };
+    const total = Object.values({ ...desktop.points, ...points }).reduce((sum, value) => sum + value, 0);
+    return { checks, total };
   }
 
-  function score(evidence) {
+  function score(evidence, rubricVersion = version) {
     const desktop = inspectEvidence(evidence);
     const best = bestDocument(desktop);
     const points = { ...desktop.points, ...best.points };
+    if (rubricVersion === 1) {
+      points.download *= 2;
+      points.downloads = desktop.inDownloads ? 2 : 0;
+    }
+    const criteria = [...browserCriteria, ...photoCriteria[rubricVersion], ...documentCriteria];
     const marked = criteria.map(([id, label, max]) => ({ id, label, max, points: points[id] ?? 0 }));
     return {
       total: marked.reduce((sum, item) => sum + item.points, 0),
@@ -182,7 +223,10 @@
     };
   }
 
-  const rubric = { score, checklistProgress, imageResults, animalTerms };
+  const rubric = {
+    version, score, progress, imageResults, animalTerms,
+    checklistProgress: (evidence, draft) => progress(evidence, draft).checks,
+  };
   if (typeof module === "object" && module.exports) module.exports = rubric;
   else globalThis.DeclicAnimalRubric = rubric;
 })();
